@@ -11,6 +11,11 @@
 # 이 파일은 프로젝트 소유입니다. 템플릿을 갱신해도 바뀌지 않습니다.
 set -e
 
+# 비밀값: 커밋되지 않은 변경에 개인키나 API 키 형식의 값이 들어갔는지 봅니다.
+if command -v python3 >/dev/null 2>&1 && [ -f .claude/hooks/check-secrets.py ]; then
+  python3 .claude/hooks/check-secrets.py
+fi
+
 # 사양의 규칙 ID: 중복, 접두사 불일치, 번호 ID, 수용 기준이 없는 규칙을 잡습니다.
 if [ -d docs/specs/features ] && command -v python3 >/dev/null 2>&1; then
   python3 .claude/hooks/check-spec-ids.py

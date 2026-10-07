@@ -49,7 +49,9 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
     │   ├── spec-checker.md    # 스펙 대조 에이전트
     │   └── design-checker.md  # 디자인 대조 에이전트
     ├── hooks/
+    │   ├── guard-commands.py  # 되돌리기 어려운 명령 실행 전 확인
     │   ├── run-stop-checks.sh # 종료 검사 실행기
+    │   ├── check-secrets.py   # 비밀값 검사
     │   └── check-spec-ids.py  # 사양의 규칙 ID 검사
     └── stop-checks.sh         # 종료 전에 통과해야 하는 검사. 직접 채웁니다.
 docs/specs/_templates/         # 기능 사양, 화면 문서, 변경 문서 양식
@@ -118,11 +120,21 @@ scripts/ci/schema.sh       # DB 스키마 검사
 - `backend.sh`와 `web.sh`는 명령을 채우기 전까지 경고를 내며 통과합니다. 검사되지 않는 영역이 조용히 통과하는 것을 막기 위해서입니다.
 - 모바일 검사와 배포는 들어 있지 않습니다. 설치된 파일은 프로젝트 소유이며 `--update`로 바뀌지 않습니다.
 
+## 위험한 명령 확인
+
+Claude가 셸 명령을 실행하기 전에 훅이 명령을 검사하고, 되돌리기 어려운 명령이면 사용자 확인을 요구합니다. 지시로 "하지 마라"고 적는 대신 실행 전에 가로챕니다.
+
+- 대상: `rm -rf`, `git push --force`, `git reset --hard`, `git checkout .`, `git clean -f`, `git branch -D`, `--no-verify`, `DROP TABLE`, `chmod 777`, `docker system prune`, `kubectl delete`, `npm publish`
+- 막지 않고 묻습니다. 승인하면 실행됩니다. 사람이 없는 비대화형 실행에서는 승인할 수 없으므로 실행되지 않습니다.
+- 명령 문자열을 정규식으로 보기 때문에 완전하지 않습니다. 스크립트 안에 숨은 명령이나 다른 도구로 같은 일을 하는 경우는 잡지 못합니다.
+
 ## 종료 검사
 
 지시로는 지켜지지 않는 규칙을 검사로 강제하는 장치입니다. Claude가 작업을 끝내려 할 때마다 `.claude/stop-checks.sh`가 실행되고, 실패하면 Claude는 끝내지 못하고 실패 내용을 받아 고치러 돌아갑니다.
 
-- 설치 직후에는 예시가 주석으로만 들어 있어 아무 일도 하지 않습니다. 프로젝트에 맞는 검사 명령을 직접 적습니다.
+- 기본으로 두 가지가 켜져 있습니다. 비밀값 검사는 커밋되지 않은 변경에 개인키나 API 키 형식(AWS, GitHub, Slack, Google, Stripe, Anthropic, OpenAI)의 값이 있으면 실패합니다. 규칙 ID 검사는 사양의 ID 규칙을 확인합니다.
+- 나머지는 예시가 주석으로 들어 있습니다. 프로젝트에 맞는 검사 명령을 직접 적습니다.
+- 비밀값 검사는 형식이 분명한 것만 잡습니다. CI에서는 gitleaks 같은 전용 도구를 함께 쓰는 것이 좋습니다.
 - 턴이 끝날 때마다 실행되므로 몇 초 안에 끝나는 검사만 넣습니다.
 - 같은 세션에서 연속 3회 실패하면 더 막지 않고 알립니다.
 - `.claude/settings.json`이 이미 있던 프로젝트에는 훅 설정이 자동으로 들어가지 않습니다. 설치 때 출력되는 내용에서 `hooks` 부분을 직접 옮기세요.

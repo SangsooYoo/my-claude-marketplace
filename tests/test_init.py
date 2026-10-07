@@ -26,6 +26,8 @@ CORE_FILES = [
     ".claude/skills/change/SKILL.md",
     "docs/specs/_templates/change.md",
     ".claude/hooks/check-spec-ids.py",
+    ".claude/hooks/guard-commands.py",
+    ".claude/hooks/check-secrets.py",
     ".claude/hooks/run-stop-checks.sh",
     ".claude/stop-checks.sh",
     "docs/specs/_templates/feature.md",

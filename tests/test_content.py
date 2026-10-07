@@ -18,6 +18,7 @@ class CoreContentTest(unittest.TestCase):
         expected = ["CLAUDE.md", "PROJECT.md", ".claude/settings.json"]
         expected += ["docs/specs/_templates/feature.md", "docs/specs/_templates/screen.md"]
         expected += ["docs/specs/_templates/change.md", ".claude/hooks/check-spec-ids.py"]
+        expected += [".claude/hooks/guard-commands.py", ".claude/hooks/check-secrets.py"]
         expected += [f".claude/rules/{name}.md" for name in CORE_RULES]
         for rel in expected:
             self.assertTrue((CORE / rel).is_file(), rel)
@@ -39,7 +40,14 @@ class CoreContentTest(unittest.TestCase):
     def test_core_settings_valid(self):
         settings = json.loads((CORE / ".claude/settings.json").read_text(encoding="utf-8"))
         stop = settings["hooks"]["Stop"]
-        self.assertEqual(list(settings["hooks"]), ["Stop"])
+        self.assertEqual(sorted(settings["hooks"]), ["PreToolUse", "Stop"])
+        guard = settings["hooks"]["PreToolUse"]
+        self.assertEqual([entry["matcher"] for entry in guard], ["Bash"])
+        self.assertIn(".claude/hooks/guard-commands.py", guard[0]["hooks"][0]["command"])
+        deny = settings["permissions"]["deny"]
+        self.assertIn("Read(./**/.env)", deny)
+        self.assertIn("Read(./**/.env.*)", deny)
+        self.assertFalse([rule for rule in deny if rule.startswith("Bash(rm")], "rm -rf is handled by the guard hook")
         self.assertEqual(len(stop), 1)
         command = stop[0]["hooks"][0]
         self.assertEqual(command["type"], "command")
