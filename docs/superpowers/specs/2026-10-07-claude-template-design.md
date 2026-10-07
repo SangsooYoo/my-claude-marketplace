@@ -187,13 +187,13 @@ backend는 폴더 구조가 프로젝트마다 달라 기본 경로가 맞지 �
 
 **코어**
 
-- `allow`: `git status`, `git diff`, `git log`, `git branch`
+- `allow`: `git status`, `git diff`, `git log`, 그리고 조회 형태의 `git branch`(인자 없음, `-a`, `--show-current`). `git branch` 전체를 허용하면 브랜치 삭제까지 허용된다.
 - `ask`: `git push`, `git commit`
 - `deny`: `.env`, `.env.*`, `secrets/**` 읽기와 `rm -rf`
 
 **스택 조각** (`allow`에 추가)
 
-- python-data: `pytest`, `ruff`, `python -m`
+- python-data: `pytest`, `python -m pytest`, `ruff`. `python -m` 전체는 임의 모듈 실행(`pip install` 등)까지 허용하므로 넣지 않는다.
 - web: `npm run`, `npm test`, `npx tsc`
 - backend: 추가 없음. 테스트 명령은 언어마다 달라 프로젝트에서 직접 넣는다.
 - mobile: 추가 없음. 빌드 도구가 프레임워크마다 달라 프로젝트에서 직접 넣는다.

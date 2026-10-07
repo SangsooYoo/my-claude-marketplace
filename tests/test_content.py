@@ -49,5 +49,39 @@ class CoreContentTest(unittest.TestCase):
             self.assertIn(heading, text.splitlines(), heading)
 
 
+class StackContentTest(unittest.TestCase):
+    def test_expected_stacks(self):
+        found = sorted(p.name for p in STACKS.iterdir() if p.is_dir())
+        self.assertEqual(found, STACK_NAMES)
+
+    def test_stack_rule_named_after_stack(self):
+        for name in STACK_NAMES:
+            self.assertTrue((STACKS / name / "rules" / f"{name}.md").is_file(), name)
+
+    def test_stack_rules_have_paths(self):
+        rules = sorted(STACKS.glob("*/rules/*.md"))
+        self.assertTrue(rules)
+        for rule in rules:
+            lines = rule.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(lines[:2], ["---", "paths:"], rule)
+            self.assertIn("---", lines[2:], rule)
+            self.assertTrue(lines[2].startswith('  - "'), rule)
+
+    def test_stack_settings_valid(self):
+        fragments = sorted(STACKS.glob("*/settings.json"))
+        self.assertTrue(fragments)
+        for fragment in fragments:
+            settings = json.loads(fragment.read_text(encoding="utf-8"))
+            self.assertEqual(list(settings), ["permissions"], fragment)
+            self.assertEqual(list(settings["permissions"]), ["allow"], fragment)
+            self.assertTrue(settings["permissions"]["allow"], fragment)
+
+    def test_stack_sections_start_with_heading(self):
+        sections = sorted(STACKS.glob("*/PROJECT.section.md"))
+        self.assertEqual(len(sections), len(STACK_NAMES))
+        for section in sections:
+            self.assertTrue(section.read_text(encoding="utf-8").startswith("## "), section)
+
+
 if __name__ == "__main__":
     unittest.main()
