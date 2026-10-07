@@ -7,13 +7,14 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 STACKS = ROOT / "stacks"
 
-CORE_RULES = ["workflow", "spec-driven", "tdd", "scope", "git", "communication"]
+CORE_RULES = ["workflow", "spec-driven", "spec-structure", "tdd", "scope", "git", "communication"]
 STACK_NAMES = ["backend", "mobile", "python-data", "web"]
 
 
 class CoreContentTest(unittest.TestCase):
     def test_core_files_exist(self):
         expected = ["CLAUDE.md", "PROJECT.md", ".claude/settings.json"]
+        expected += ["docs/specs/_templates/feature.md", "docs/specs/_templates/screen.md"]
         expected += [f".claude/rules/{name}.md" for name in CORE_RULES]
         for rel in expected:
             self.assertTrue((CORE / rel).is_file(), rel)
@@ -47,6 +48,21 @@ class CoreContentTest(unittest.TestCase):
         text = (CORE / "PROJECT.md").read_text(encoding="utf-8")
         for heading in ("## 개요", "## 명령어", "## 구조", "## 규약", "## 주의사항"):
             self.assertIn(heading, text.splitlines(), heading)
+
+
+class SpecTemplateTest(unittest.TestCase):
+    TEMPLATES = CORE / "docs/specs/_templates"
+
+    def test_feature_template_sections(self):
+        lines = (self.TEMPLATES / "feature.md").read_text(encoding="utf-8").splitlines()
+        self.assertIn("## 규칙", lines)
+        self.assertIn("## 변경 이력", lines)
+        self.assertLess(lines.index("## 규칙"), lines.index("## 변경 이력"))
+
+    def test_screen_template_has_no_rules(self):
+        lines = (self.TEMPLATES / "screen.md").read_text(encoding="utf-8").splitlines()
+        self.assertNotIn("## 규칙", lines)
+        self.assertIn("## 이 화면이 따르는 기능 사양", lines)
 
 
 class StackContentTest(unittest.TestCase):

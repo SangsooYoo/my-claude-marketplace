@@ -19,6 +19,9 @@ CORE_FILES = [
     ".claude/settings.json",
     ".claude/rules/workflow.md",
     ".claude/rules/spec-driven.md",
+    ".claude/rules/spec-structure.md",
+    "docs/specs/_templates/feature.md",
+    "docs/specs/_templates/screen.md",
     ".claude/rules/tdd.md",
     ".claude/rules/scope.md",
     ".claude/rules/git.md",
@@ -293,7 +296,8 @@ class UpdateTest(TempDirCase):
 
     def test_update_on_fresh_project(self):
         result = init.run(self.target, [], update=True)
-        managed = sorted(rel for rel in CORE_FILES if rel not in ("PROJECT.md", ".claude/settings.json"))
+        managed = sorted(rel for rel in CORE_FILES if rel == "CLAUDE.md" or rel.startswith(".claude/"))
+        managed.remove(".claude/settings.json")
         self.assertEqual(tree(self.target), managed)
         self.assertEqual(sorted(result.written), managed)
 

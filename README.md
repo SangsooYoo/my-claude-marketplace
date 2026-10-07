@@ -31,6 +31,7 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
     ├── rules/
     │   ├── workflow.md        # 작업 절차
     │   ├── spec-driven.md     # 스펙 주도 개발
+    │   ├── spec-structure.md  # 사양서 구조
     │   ├── tdd.md             # 테스트 주도 개발
     │   ├── scope.md           # 변경 범위 통제
     │   ├── git.md             # Git과 커밋
@@ -43,7 +44,18 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
     │   └── wrap-up/           # /wrap-up
     └── agents/
         └── spec-checker.md    # 스펙 대조 에이전트
+docs/specs/_templates/         # 기능 사양과 화면 문서 양식
 ```
+
+## 사양서 구조
+
+| 종류 | 위치 | 성격 |
+|---|---|---|
+| 기능 사양 | `docs/specs/features/<기능>.md` | 현재 동작을 설명합니다. 동작 규칙의 기준입니다. |
+| 화면 문서 | `docs/specs/screens/<화면>.md` | 디자인 원본과 그 화면이 따르는 기능 사양을 가리킵니다. 동작 규칙은 적지 않습니다. |
+| 변경 설계 | `docs/superpowers/specs/` | 한 번의 변경에 대한 설계 기록입니다. |
+
+규칙은 한 문서에만 적고, 기능 사양은 직접 고쳐 현재 상태로 유지하며 문서 끝에 변경 이력을 남깁니다. 이 구조를 정한 근거와 실험 결과는 `docs/superpowers/specs/2026-10-07-spec-structure-design.md`에 있습니다.
 
 ## 스킬과 에이전트
 
@@ -87,6 +99,7 @@ stacks/<스택>/
 bin/init.py          조립 스크립트
 tests/               내용물 형식과 스크립트 동작 테스트
 docs/superpowers/specs/  설계 문서
+experiments/         구조를 정할 때 쓴 실험 코드
 ```
 
 ## 스택 추가
