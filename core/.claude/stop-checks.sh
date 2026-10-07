@@ -22,5 +22,10 @@ fi
 # 예: 사양의 규칙 ID가 모두 디자인에 연결되어 있는지
 # python3 scripts/check_requirement_links.py
 
+# 예: 디자인 토큰에 없는 색을 코드에 직접 적었는지. 토큰 파일과 소스 경로는 프로젝트에 맞게 고칩니다.
+# 주요 값만 지키고 나머지를 임의로 채우는 구현을 잡습니다. 간격과 글꼴 크기에도 같은 방식을 쓸 수 있습니다.
+# stray=$(grep -rnoE '#[0-9a-fA-F]{6}\b' src --include='*.tsx' --include='*.css' | grep -v 'styles/tokens.css' || true)
+# [ -z "$stray" ] || { echo "토큰에 없는 색을 직접 썼습니다. 토큰 변수를 쓰세요:"; echo "$stray"; exit 1; }
+
 # 예: 타입 검사
 # npx tsc --noEmit

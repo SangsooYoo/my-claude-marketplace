@@ -187,6 +187,12 @@ class AgentContentTest(unittest.TestCase):
         found = sorted(p.name for p in (CORE / ".claude/agents").iterdir())
         self.assertEqual(found, ["design-checker.md", "spec-checker.md", "spec-reviewer.md"])
 
+    def test_design_checker_reports_an_overall_verdict(self):
+        text = (CORE / ".claude/agents/design-checker.md").read_text(encoding="utf-8")
+        for verdict in ("일치", "차이 있음", "판단 불가"):
+            self.assertIn(f"**{verdict}**", text, verdict)
+        self.assertIn("전체 판정: ", text)
+
     def test_spec_reviewer_cannot_edit_or_run(self):
         fields = frontmatter(CORE / ".claude/agents/spec-reviewer.md")
         self.assertEqual(fields.get("name"), "spec-reviewer")
