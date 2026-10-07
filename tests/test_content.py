@@ -16,6 +16,7 @@ class CoreContentTest(unittest.TestCase):
     def test_core_files_exist(self):
         expected = ["CLAUDE.md", "PROJECT.md", ".claude/settings.json"]
         expected += ["docs/specs/_templates/feature.md", "docs/specs/_templates/screen.md"]
+        expected += ["docs/changes/_template.md"]
         expected += [f".claude/rules/{name}.md" for name in CORE_RULES]
         for rel in expected:
             self.assertTrue((CORE / rel).is_file(), rel)
@@ -60,7 +61,7 @@ class CoreContentTest(unittest.TestCase):
 
     def test_project_template_sections(self):
         text = (CORE / "PROJECT.md").read_text(encoding="utf-8")
-        for heading in ("## 개요", "## 명령어", "## 구조", "## 규약", "## 주의사항"):
+        for heading in ("## 개요", "## 명령어", "## 구조", "## 규약", "## 디자인 왕복", "## 주의사항"):
             self.assertIn(heading, text.splitlines(), heading)
 
 
@@ -72,6 +73,20 @@ class SpecTemplateTest(unittest.TestCase):
         self.assertIn("## 규칙", lines)
         self.assertIn("## 변경 이력", lines)
         self.assertLess(lines.index("## 규칙"), lines.index("## 변경 이력"))
+        self.assertIn("## 설명", lines)
+        self.assertIn("## 수용 기준", lines)
+        self.assertTrue(any(line.startswith("상태:") for line in lines))
+        self.assertTrue(any(line.startswith("- [ ] ") for line in lines))
+
+    def test_change_template_lists_every_step_in_order(self):
+        text = (CORE / "docs/changes/_template.md").read_text(encoding="utf-8")
+        steps = ["1. 사양", "2. 리뷰", "3. 문서 정리", "4. 디자인", "4-1. 올리기", "4-2. 디자인 작업",
+                 "4-3. 내려받기", "5. 구현", "6. 검증", "7. 문서 상태", "8. 커밋 정리"]
+        positions = [text.find(f"- [ ] {step}") for step in steps]
+        self.assertNotIn(-1, positions)
+        self.assertEqual(positions, sorted(positions))
+        for heading in ("## 리뷰 의견과 결정", "## 구현 체크리스트", "## 디자인 수정 요청", "## 검증 결과"):
+            self.assertIn(heading, text.splitlines(), heading)
 
     def test_screen_template_has_no_rules(self):
         lines = (self.TEMPLATES / "screen.md").read_text(encoding="utf-8").splitlines()
@@ -126,7 +141,7 @@ def frontmatter(path):
 
 
 class SkillContentTest(unittest.TestCase):
-    SKILLS = ["commit", "pr", "project-setup", "wrap-up"]
+    SKILLS = ["change", "commit", "pr", "project-setup", "wrap-up"]
     USER_ONLY = ["commit", "pr"]
 
     def test_expected_skills(self):
@@ -149,7 +164,14 @@ class SkillContentTest(unittest.TestCase):
 class AgentContentTest(unittest.TestCase):
     def test_expected_agents(self):
         found = sorted(p.name for p in (CORE / ".claude/agents").iterdir())
-        self.assertEqual(found, ["design-checker.md", "spec-checker.md"])
+        self.assertEqual(found, ["design-checker.md", "spec-checker.md", "spec-reviewer.md"])
+
+    def test_spec_reviewer_cannot_edit_or_run(self):
+        fields = frontmatter(CORE / ".claude/agents/spec-reviewer.md")
+        self.assertEqual(fields.get("name"), "spec-reviewer")
+        self.assertTrue(fields.get("description"))
+        tools = [tool.strip() for tool in fields["tools"].split(",")]
+        self.assertEqual(sorted(tools), ["Glob", "Grep", "Read"])
 
     def test_design_checker_is_read_only(self):
         fields = frontmatter(CORE / ".claude/agents/design-checker.md")
