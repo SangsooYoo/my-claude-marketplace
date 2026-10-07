@@ -20,6 +20,10 @@ CORE_FILES = [
     ".claude/rules/workflow.md",
     ".claude/rules/spec-driven.md",
     ".claude/rules/spec-structure.md",
+    ".claude/rules/design-fidelity.md",
+    ".claude/agents/design-checker.md",
+    ".claude/hooks/run-stop-checks.sh",
+    ".claude/stop-checks.sh",
     "docs/specs/_templates/feature.md",
     "docs/specs/_templates/screen.md",
     ".claude/rules/tdd.md",
@@ -278,6 +282,14 @@ class UpdateTest(TempDirCase):
             self.assertEqual(read(self.target / rel), read(ROOT / "core" / rel), rel)
         self.assertEqual(sorted(result.replaced), sorted(managed))
 
+    def test_update_replaces_runner_but_keeps_project_checks(self):
+        init.run(self.target, [])
+        (self.target / ".claude/hooks/run-stop-checks.sh").write_text("stale\n", encoding="utf-8")
+        (self.target / ".claude/stop-checks.sh").write_text("npm test\n", encoding="utf-8")
+        result = init.run(self.target, [], update=True)
+        self.assertEqual(result.replaced, [".claude/hooks/run-stop-checks.sh"])
+        self.assertEqual(read(self.target / ".claude/stop-checks.sh"), "npm test\n")
+
     def test_update_keeps_foreign_skills_and_agents(self):
         init.run(self.target, [])
         foreign = [".claude/skills/mine/SKILL.md", ".claude/agents/mine.md"]
@@ -298,6 +310,7 @@ class UpdateTest(TempDirCase):
         result = init.run(self.target, [], update=True)
         managed = sorted(rel for rel in CORE_FILES if rel == "CLAUDE.md" or rel.startswith(".claude/"))
         managed.remove(".claude/settings.json")
+        managed.remove(".claude/stop-checks.sh")
         self.assertEqual(tree(self.target), managed)
         self.assertEqual(sorted(result.written), managed)
 

@@ -21,7 +21,7 @@ CLAUDE = "CLAUDE.md"
 SETTINGS = ".claude/settings.json"
 PROJECT = "PROJECT.md"
 RULES_DIR = ".claude/rules"
-MANAGED_DIRS = (RULES_DIR, ".claude/skills", ".claude/agents")
+MANAGED_DIRS = (RULES_DIR, ".claude/skills", ".claude/agents", ".claude/hooks")
 PERMISSION_LISTS = ("allow", "deny", "ask")
 IGNORED_NAMES = {".DS_Store"}
 
@@ -203,7 +203,7 @@ def main(argv=None):
     parser.add_argument(
         "--update",
         action="store_true",
-        help=f"{CLAUDE}와 템플릿의 규칙, 스킬, 에이전트 파일만 최신으로 교체 (스택 규칙은 --stacks로 지정)",
+        help=f"{CLAUDE}와 템플릿의 규칙, 스킬, 에이전트, 훅 파일만 최신으로 교체 (스택 규칙은 --stacks로 지정)",
     )
     parser.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 수행할 동작만 출력")
     args = parser.parse_args(argv)

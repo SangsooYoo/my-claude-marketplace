@@ -16,7 +16,7 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
 |---|---|
 | `--stacks a,b` | 설치할 스택. 생략하면 공통 부분만 설치합니다. |
 | `--dry-run` | 파일을 쓰지 않고 수행할 동작만 출력합니다. |
-| `--update` | `CLAUDE.md`와 템플릿의 규칙, 스킬, 에이전트 파일만 최신으로 교체합니다. |
+| `--update` | `CLAUDE.md`와 템플릿의 규칙, 스킬, 에이전트, 훅 파일만 최신으로 교체합니다. |
 
 사용 가능한 스택은 `python-data`, `web`, `backend`, `mobile`입니다.
 
@@ -32,6 +32,7 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
     │   ├── workflow.md        # 작업 절차
     │   ├── spec-driven.md     # 스펙 주도 개발
     │   ├── spec-structure.md  # 사양서 구조
+    │   ├── design-fidelity.md # 디자인 충실도. UI와 디자인 파일을 다룰 때만 로드됩니다.
     │   ├── tdd.md             # 테스트 주도 개발
     │   ├── scope.md           # 변경 범위 통제
     │   ├── git.md             # Git과 커밋
@@ -42,8 +43,12 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
     │   ├── commit/            # /commit
     │   ├── pr/                # /pr
     │   └── wrap-up/           # /wrap-up
-    └── agents/
-        └── spec-checker.md    # 스펙 대조 에이전트
+    ├── agents/
+    │   ├── spec-checker.md    # 스펙 대조 에이전트
+    │   └── design-checker.md  # 디자인 대조 에이전트
+    ├── hooks/
+    │   └── run-stop-checks.sh # 종료 검사 실행기
+    └── stop-checks.sh         # 종료 전에 통과해야 하는 검사. 직접 채웁니다.
 docs/specs/_templates/         # 기능 사양과 화면 문서 양식
 ```
 
@@ -67,7 +72,18 @@ docs/specs/_templates/         # 기능 사양과 화면 문서 양식
 | `/wrap-up` | 전체 테스트 실행, 스펙 대조, 완료된 계획 문서 삭제, 완료 보고를 한 번에 처리합니다. |
 | `spec-checker` | 구현을 스펙의 기준과 하나씩 대조해 충족, 미충족, 확인 불가를 근거와 함께 보고합니다. 파일을 수정하지 않습니다. |
 
+| `design-checker` | 구현된 화면을 디자인 원본과 항목별로 대조해 불일치, 누락, 구현에만 있는 값을 보고합니다. 파일을 수정하지 않습니다. |
+
 `/commit`과 `/pr`은 직접 실행할 때만 동작합니다. Claude가 스스로 실행하지 않습니다.
+
+## 종료 검사
+
+지시로는 지켜지지 않는 규칙을 검사로 강제하는 장치입니다. Claude가 작업을 끝내려 할 때마다 `.claude/stop-checks.sh`가 실행되고, 실패하면 Claude는 끝내지 못하고 실패 내용을 받아 고치러 돌아갑니다.
+
+- 설치 직후에는 예시가 주석으로만 들어 있어 아무 일도 하지 않습니다. 프로젝트에 맞는 검사 명령을 직접 적습니다.
+- 턴이 끝날 때마다 실행되므로 몇 초 안에 끝나는 검사만 넣습니다.
+- 같은 세션에서 연속 3회 실패하면 더 막지 않고 알립니다.
+- `.claude/settings.json`이 이미 있던 프로젝트에는 훅 설정이 자동으로 들어가지 않습니다. 설치 때 출력되는 내용에서 `hooks` 부분을 직접 옮기세요.
 
 ## 기존 파일이 있을 때
 
@@ -84,9 +100,9 @@ docs/specs/_templates/         # 기능 사양과 화면 문서 양식
 python3 bin/init.py <프로젝트 경로> --update --stacks web,backend
 ```
 
-- `CLAUDE.md`와 `.claude/` 아래 템플릿의 규칙, 스킬, 에이전트 파일을 교체합니다. 이 파일들을 프로젝트에서 직접 고쳤다면 그 내용은 사라집니다.
+- `CLAUDE.md`와 `.claude/` 아래 템플릿의 규칙, 스킬, 에이전트, 훅 파일을 교체합니다. 이 파일들을 프로젝트에서 직접 고쳤다면 그 내용은 사라집니다.
 - 스택 규칙은 `--stacks`로 지정한 것만 갱신합니다. 설치된 스택을 자동으로 찾지 않습니다.
-- `PROJECT.md`, `.claude/settings.json`, 프로젝트에서 직접 추가한 규칙, 스킬, 에이전트 파일은 건드리지 않습니다.
+- `PROJECT.md`, `.claude/settings.json`, `.claude/stop-checks.sh`, 프로젝트에서 직접 추가한 규칙, 스킬, 에이전트 파일은 건드리지 않습니다.
 
 ## 저장소 구조
 

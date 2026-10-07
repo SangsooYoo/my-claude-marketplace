@@ -8,6 +8,7 @@ CORE = ROOT / "core"
 STACKS = ROOT / "stacks"
 
 CORE_RULES = ["workflow", "spec-driven", "spec-structure", "tdd", "scope", "git", "communication"]
+SCOPED_CORE_RULES = ["design-fidelity"]
 STACK_NAMES = ["backend", "mobile", "python-data", "web"]
 
 
@@ -21,7 +22,13 @@ class CoreContentTest(unittest.TestCase):
 
     def test_no_unexpected_core_rules(self):
         found = sorted(p.stem for p in (CORE / ".claude/rules").glob("*.md"))
-        self.assertEqual(found, sorted(CORE_RULES))
+        self.assertEqual(found, sorted(CORE_RULES + SCOPED_CORE_RULES))
+
+    def test_scoped_core_rules_have_paths(self):
+        for name in SCOPED_CORE_RULES:
+            lines = (CORE / f".claude/rules/{name}.md").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(lines[:2], ["---", "paths:"], name)
+            self.assertIn("---", lines[2:], name)
 
     def test_claude_md_imports_project(self):
         lines = (CORE / "CLAUDE.md").read_text(encoding="utf-8").splitlines()
@@ -29,7 +36,14 @@ class CoreContentTest(unittest.TestCase):
 
     def test_core_settings_valid(self):
         settings = json.loads((CORE / ".claude/settings.json").read_text(encoding="utf-8"))
-        self.assertNotIn("hooks", settings)
+        stop = settings["hooks"]["Stop"]
+        self.assertEqual(list(settings["hooks"]), ["Stop"])
+        self.assertEqual(len(stop), 1)
+        command = stop[0]["hooks"][0]
+        self.assertEqual(command["type"], "command")
+        self.assertIn(".claude/hooks/run-stop-checks.sh", command["command"])
+        self.assertEqual(command["timeout"], 120)
+        self.assertTrue((CORE / ".claude/hooks/run-stop-checks.sh").is_file())
         for key in ("allow", "ask", "deny"):
             self.assertIsInstance(settings["permissions"][key], list, key)
             self.assertTrue(settings["permissions"][key], key)
@@ -40,7 +54,7 @@ class CoreContentTest(unittest.TestCase):
             self.assertFalse(text.startswith("---"), name)
 
     def test_core_rules_length(self):
-        for name in CORE_RULES:
+        for name in CORE_RULES + SCOPED_CORE_RULES:
             text = (CORE / f".claude/rules/{name}.md").read_text(encoding="utf-8")
             self.assertLessEqual(len(text.splitlines()), 40, name)
 
@@ -63,6 +77,7 @@ class SpecTemplateTest(unittest.TestCase):
         lines = (self.TEMPLATES / "screen.md").read_text(encoding="utf-8").splitlines()
         self.assertNotIn("## 규칙", lines)
         self.assertIn("## 이 화면이 따르는 기능 사양", lines)
+        self.assertIn("## 디자인 반영 대기", lines)
 
 
 class StackContentTest(unittest.TestCase):
@@ -134,7 +149,14 @@ class SkillContentTest(unittest.TestCase):
 class AgentContentTest(unittest.TestCase):
     def test_expected_agents(self):
         found = sorted(p.name for p in (CORE / ".claude/agents").iterdir())
-        self.assertEqual(found, ["spec-checker.md"])
+        self.assertEqual(found, ["design-checker.md", "spec-checker.md"])
+
+    def test_design_checker_is_read_only(self):
+        fields = frontmatter(CORE / ".claude/agents/design-checker.md")
+        self.assertEqual(fields.get("name"), "design-checker")
+        self.assertTrue(fields.get("description"))
+        tools = [tool.strip() for tool in fields["tools"].split(",")]
+        self.assertEqual(sorted(tools), ["Bash", "Glob", "Grep", "Read"])
 
     def test_spec_checker_is_read_only(self):
         fields = frontmatter(CORE / ".claude/agents/spec-checker.md")
