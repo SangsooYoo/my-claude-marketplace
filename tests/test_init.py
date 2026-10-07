@@ -23,6 +23,11 @@ CORE_FILES = [
     ".claude/rules/scope.md",
     ".claude/rules/git.md",
     ".claude/rules/communication.md",
+    ".claude/skills/project-setup/SKILL.md",
+    ".claude/skills/commit/SKILL.md",
+    ".claude/skills/pr/SKILL.md",
+    ".claude/skills/wrap-up/SKILL.md",
+    ".claude/agents/spec-checker.md",
 ]
 
 
@@ -259,6 +264,26 @@ class UpdateTest(TempDirCase):
         (self.target / ".claude/rules/custom.md").write_text("custom\n", encoding="utf-8")
         init.run(self.target, [], update=True)
         self.assertEqual(read(self.target / ".claude/rules/custom.md"), "custom\n")
+
+    def test_update_replaces_template_skills_and_agents(self):
+        init.run(self.target, [])
+        managed = [".claude/skills/commit/SKILL.md", ".claude/agents/spec-checker.md"]
+        for rel in managed:
+            (self.target / rel).write_text("stale\n", encoding="utf-8")
+        result = init.run(self.target, [], update=True)
+        for rel in managed:
+            self.assertEqual(read(self.target / rel), read(ROOT / "core" / rel), rel)
+        self.assertEqual(sorted(result.replaced), sorted(managed))
+
+    def test_update_keeps_foreign_skills_and_agents(self):
+        init.run(self.target, [])
+        foreign = [".claude/skills/mine/SKILL.md", ".claude/agents/mine.md"]
+        for rel in foreign:
+            (self.target / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.target / rel).write_text("mine\n", encoding="utf-8")
+        init.run(self.target, [], update=True)
+        for rel in foreign:
+            self.assertEqual(read(self.target / rel), "mine\n", rel)
 
     def test_update_without_stacks_leaves_stack_rules(self):
         init.run(self.target, ["web"])

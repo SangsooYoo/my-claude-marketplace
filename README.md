@@ -10,13 +10,13 @@ Python 3.10 이상이 필요합니다. 외부 패키지는 쓰지 않습니다.
 python3 bin/init.py <프로젝트 경로> --stacks web,backend
 ```
 
-설치 후 프로젝트에 생긴 `PROJECT.md`의 각 항목을 채우면 됩니다. 프로젝트 고유 내용은 모두 `PROJECT.md`에 쓰고, `CLAUDE.md`는 고치지 않습니다.
+설치 후 프로젝트에 생긴 `PROJECT.md`의 각 항목을 채우면 됩니다. 프로젝트에서 Claude Code를 열고 `/project-setup`을 실행하면 코드베이스를 읽어 초안을 채워 줍니다. 프로젝트 고유 내용은 모두 `PROJECT.md`에 쓰고, `CLAUDE.md`는 고치지 않습니다.
 
 | 옵션 | 동작 |
 |---|---|
 | `--stacks a,b` | 설치할 스택. 생략하면 공통 부분만 설치합니다. |
 | `--dry-run` | 파일을 쓰지 않고 수행할 동작만 출력합니다. |
-| `--update` | `CLAUDE.md`와 템플릿 규칙 파일만 최신으로 교체합니다. |
+| `--update` | `CLAUDE.md`와 템플릿의 규칙, 스킬, 에이전트 파일만 최신으로 교체합니다. |
 
 사용 가능한 스택은 `python-data`, `web`, `backend`, `mobile`입니다.
 
@@ -28,15 +28,34 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
 ├── PROJECT.md                 # 프로젝트 정보. 직접 채웁니다.
 └── .claude/
     ├── settings.json          # 권한 설정
-    └── rules/
-        ├── workflow.md        # 작업 절차
-        ├── spec-driven.md     # 스펙 주도 개발
-        ├── tdd.md             # 테스트 주도 개발
-        ├── scope.md           # 변경 범위 통제
-        ├── git.md             # Git과 커밋
-        ├── communication.md   # 소통 방식
-        └── <스택>.md           # 해당 경로의 파일을 다룰 때만 로드됩니다.
+    ├── rules/
+    │   ├── workflow.md        # 작업 절차
+    │   ├── spec-driven.md     # 스펙 주도 개발
+    │   ├── tdd.md             # 테스트 주도 개발
+    │   ├── scope.md           # 변경 범위 통제
+    │   ├── git.md             # Git과 커밋
+    │   ├── communication.md   # 소통 방식
+    │   └── <스택>.md           # 해당 경로의 파일을 다룰 때만 로드됩니다.
+    ├── skills/
+    │   ├── project-setup/     # /project-setup
+    │   ├── commit/            # /commit
+    │   ├── pr/                # /pr
+    │   └── wrap-up/           # /wrap-up
+    └── agents/
+        └── spec-checker.md    # 스펙 대조 에이전트
 ```
+
+## 스킬과 에이전트
+
+| 이름 | 하는 일 |
+|---|---|
+| `/project-setup` | 코드베이스를 읽고 `PROJECT.md`의 빈 항목을 채웁니다. 확인하지 못한 항목은 질문으로 남깁니다. |
+| `/commit` | 변경을 확인하고 영어 Conventional Commits 메시지로 커밋합니다. 푸시하지 않습니다. |
+| `/pr` | 브랜치를 푸시하고 PR을 만듭니다. 제목은 영어, 본문은 한국어이며 생성 전에 확인받습니다. |
+| `/wrap-up` | 전체 테스트 실행, 스펙 대조, 완료된 계획 문서 삭제, 완료 보고를 한 번에 처리합니다. |
+| `spec-checker` | 구현을 스펙의 기준과 하나씩 대조해 충족, 미충족, 확인 불가를 근거와 함께 보고합니다. 파일을 수정하지 않습니다. |
+
+`/commit`과 `/pr`은 직접 실행할 때만 동작합니다. Claude가 스스로 실행하지 않습니다.
 
 ## 기존 파일이 있을 때
 
@@ -53,9 +72,9 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
 python3 bin/init.py <프로젝트 경로> --update --stacks web,backend
 ```
 
-- `CLAUDE.md`와 `.claude/rules/`의 템플릿 규칙 파일을 교체합니다. 이 파일들을 프로젝트에서 직접 고쳤다면 그 내용은 사라집니다.
+- `CLAUDE.md`와 `.claude/` 아래 템플릿의 규칙, 스킬, 에이전트 파일을 교체합니다. 이 파일들을 프로젝트에서 직접 고쳤다면 그 내용은 사라집니다.
 - 스택 규칙은 `--stacks`로 지정한 것만 갱신합니다. 설치된 스택을 자동으로 찾지 않습니다.
-- `PROJECT.md`, `.claude/settings.json`, 프로젝트에서 직접 추가한 규칙 파일은 건드리지 않습니다.
+- `PROJECT.md`, `.claude/settings.json`, 프로젝트에서 직접 추가한 규칙, 스킬, 에이전트 파일은 건드리지 않습니다.
 
 ## 저장소 구조
 

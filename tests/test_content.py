@@ -83,5 +83,50 @@ class StackContentTest(unittest.TestCase):
             self.assertTrue(section.read_text(encoding="utf-8").startswith("## "), section)
 
 
+def frontmatter(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---":
+        raise AssertionError(f"{path} does not start with frontmatter")
+    fields = {}
+    for line in lines[1 : lines.index("---", 1)]:
+        key, _, value = line.partition(":")
+        fields[key.strip()] = value.strip()
+    return fields
+
+
+class SkillContentTest(unittest.TestCase):
+    SKILLS = ["commit", "pr", "project-setup", "wrap-up"]
+    USER_ONLY = ["commit", "pr"]
+
+    def test_expected_skills(self):
+        found = sorted(p.name for p in (CORE / ".claude/skills").iterdir() if p.is_dir())
+        self.assertEqual(found, self.SKILLS)
+
+    def test_skill_frontmatter(self):
+        for name in self.SKILLS:
+            fields = frontmatter(CORE / ".claude/skills" / name / "SKILL.md")
+            self.assertEqual(fields.get("name"), name)
+            self.assertTrue(fields.get("description"), name)
+
+    def test_commit_and_pr_are_user_invoked_only(self):
+        for name in self.SKILLS:
+            fields = frontmatter(CORE / ".claude/skills" / name / "SKILL.md")
+            expected = "true" if name in self.USER_ONLY else None
+            self.assertEqual(fields.get("disable-model-invocation"), expected, name)
+
+
+class AgentContentTest(unittest.TestCase):
+    def test_expected_agents(self):
+        found = sorted(p.name for p in (CORE / ".claude/agents").iterdir())
+        self.assertEqual(found, ["spec-checker.md"])
+
+    def test_spec_checker_is_read_only(self):
+        fields = frontmatter(CORE / ".claude/agents/spec-checker.md")
+        self.assertEqual(fields.get("name"), "spec-checker")
+        self.assertTrue(fields.get("description"))
+        tools = [tool.strip() for tool in fields["tools"].split(",")]
+        self.assertEqual(sorted(tools), ["Bash", "Glob", "Grep", "Read"])
+
+
 if __name__ == "__main__":
     unittest.main()
