@@ -49,10 +49,10 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
     │   ├── spec-checker.md    # 스펙 대조 에이전트
     │   └── design-checker.md  # 디자인 대조 에이전트
     ├── hooks/
-    │   └── run-stop-checks.sh # 종료 검사 실행기
+    │   ├── run-stop-checks.sh # 종료 검사 실행기
+    │   └── check-spec-ids.py  # 사양의 규칙 ID 검사
     └── stop-checks.sh         # 종료 전에 통과해야 하는 검사. 직접 채웁니다.
-docs/specs/_templates/         # 기능 사양과 화면 문서 양식
-docs/changes/_template.md      # 변경 문서 양식
+docs/specs/_templates/         # 기능 사양, 화면 문서, 변경 문서 양식
 ```
 
 ## 사양서 구조
@@ -61,9 +61,11 @@ docs/changes/_template.md      # 변경 문서 양식
 |---|---|---|
 | 기능 사양 | `docs/specs/features/<기능>.md` | 현재 동작을 설명합니다. 동작 규칙의 기준입니다. |
 | 화면 문서 | `docs/specs/screens/<화면>.md` | 디자인 원본과 그 화면이 따르는 기능 사양을 가리킵니다. 동작 규칙은 적지 않습니다. |
-| 변경 설계 | `docs/superpowers/specs/` | 한 번의 변경에 대한 설계 기록입니다. |
+| 변경 문서 | `docs/specs/changes/<날짜>-<주제>.md` | 진행 중인 변경의 단계와 체크리스트입니다. 끝나면 삭제합니다. |
 
-규칙은 한 문서에만 적고, 기능 사양은 직접 고쳐 현재 상태로 유지하며 문서 끝에 변경 이력을 남깁니다. 이 구조를 정한 근거와 실험 결과는 `docs/superpowers/specs/2026-10-07-spec-structure-design.md`에 있습니다.
+규칙마다 큰 범위에서 작은 범위로 이어지는 읽을 수 있는 ID를 붙입니다(`페스타온-방문자-로그인-로그인에러`). 종료 검사가 중복 ID, 접두사 불일치, 번호 ID, 수용 기준이 없는 규칙을 잡습니다.
+
+규칙은 한 문서에만 적고, 기능 사양은 직접 고쳐 현재 상태로 유지하며 문서 끝에 변경 이력을 남깁니다. 이 구조를 정한 근거와 실험 결과는 `docs/specs/2026-10-07-spec-structure-design.md`에 있습니다.
 
 ## 스킬과 에이전트
 
@@ -83,7 +85,7 @@ docs/changes/_template.md      # 변경 문서 양식
 
 ## 변경 워크플로우
 
-`/change <요청>`으로 시작합니다. 진행 상태는 `docs/changes/<날짜>-<주제>.md`에 남고, 사람이 해야 하는 지점에서 멈춥니다.
+`/change <요청>`으로 시작합니다. 진행 상태는 `docs/specs/changes/<날짜>-<주제>.md`에 남고, 사람이 해야 하는 지점에서 멈춥니다.
 
 | 단계 | 내용 | 멈추는 지점 |
 |---|---|---|
@@ -136,7 +138,7 @@ stacks/<스택>/
   PROJECT.section.md PROJECT.md에 덧붙일 항목 (선택)
 bin/init.py          조립 스크립트
 tests/               내용물 형식과 스크립트 동작 테스트
-docs/superpowers/specs/  설계 문서
+docs/specs/          이 템플릿의 설계 문서
 experiments/         구조를 정할 때 쓴 실험 코드
 ```
 

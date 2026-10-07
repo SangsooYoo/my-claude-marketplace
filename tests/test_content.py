@@ -16,7 +16,7 @@ class CoreContentTest(unittest.TestCase):
     def test_core_files_exist(self):
         expected = ["CLAUDE.md", "PROJECT.md", ".claude/settings.json"]
         expected += ["docs/specs/_templates/feature.md", "docs/specs/_templates/screen.md"]
-        expected += ["docs/changes/_template.md"]
+        expected += ["docs/specs/_templates/change.md", ".claude/hooks/check-spec-ids.py"]
         expected += [f".claude/rules/{name}.md" for name in CORE_RULES]
         for rel in expected:
             self.assertTrue((CORE / rel).is_file(), rel)
@@ -77,9 +77,10 @@ class SpecTemplateTest(unittest.TestCase):
         self.assertIn("## 수용 기준", lines)
         self.assertTrue(any(line.startswith("상태:") for line in lines))
         self.assertTrue(any(line.startswith("- [ ] ") for line in lines))
+        self.assertTrue(any(line.startswith("ID 접두사:") for line in lines))
 
     def test_change_template_lists_every_step_in_order(self):
-        text = (CORE / "docs/changes/_template.md").read_text(encoding="utf-8")
+        text = (CORE / "docs/specs/_templates/change.md").read_text(encoding="utf-8")
         steps = ["1. 사양", "2. 리뷰", "3. 문서 정리", "4. 디자인", "4-1. 올리기", "4-2. 디자인 작업",
                  "4-3. 내려받기", "5. 구현", "6. 검증", "7. 문서 상태", "8. 커밋 정리"]
         positions = [text.find(f"- [ ] {step}") for step in steps]

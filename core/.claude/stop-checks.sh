@@ -11,10 +11,15 @@
 # 이 파일은 프로젝트 소유입니다. 템플릿을 갱신해도 바뀌지 않습니다.
 set -e
 
+# 사양의 규칙 ID: 중복, 접두사 불일치, 번호 ID, 수용 기준이 없는 규칙을 잡습니다.
+if [ -d docs/specs/features ] && command -v python3 >/dev/null 2>&1; then
+  python3 .claude/hooks/check-spec-ids.py
+fi
+
 # 예: 사양과 디자인 산출물이 어긋나지 않았는지
 # python3 scripts/build_design.py --check
 
-# 예: 사양의 요구사항 ID가 모두 디자인에 연결되어 있는지
+# 예: 사양의 규칙 ID가 모두 디자인에 연결되어 있는지
 # python3 scripts/check_requirement_links.py
 
 # 예: 타입 검사
