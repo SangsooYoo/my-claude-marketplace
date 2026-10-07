@@ -187,6 +187,26 @@ class InstallTest(TempDirCase):
         self.assertIn("CLAUDE.md", result.written)
         self.assertIn(".claude/rules/web.md", result.written)
 
+    def test_module_files_are_installed(self):
+        result = init.run(self.target, ["github-ci"])
+        for rel in (".github/workflows/ci.yml", "scripts/ci/changed.sh", "scripts/ci/schema.sh"):
+            self.assertEqual(read(self.target / rel), read(ROOT / "stacks/github-ci/files" / rel), rel)
+            self.assertIn(rel, result.written)
+        self.assertIn("## CI", read(self.target / "PROJECT.md"))
+
+    def test_module_files_never_overwrite(self):
+        (self.target / "scripts/ci").mkdir(parents=True)
+        (self.target / "scripts/ci/web.sh").write_text("npm test\n", encoding="utf-8")
+        result = init.run(self.target, ["github-ci"])
+        self.assertEqual(read(self.target / "scripts/ci/web.sh"), "npm test\n")
+        self.assertIn("scripts/ci/web.sh", result.skipped)
+
+    def test_update_leaves_module_files_alone(self):
+        init.run(self.target, ["github-ci"])
+        (self.target / "scripts/ci/web.sh").write_text("npm test\n", encoding="utf-8")
+        init.run(self.target, ["github-ci"], update=True)
+        self.assertEqual(read(self.target / "scripts/ci/web.sh"), "npm test\n")
+
     def test_backend_notice(self):
         self.assertTrue(init.run(self.target, ["backend"]).notices)
         self.assertEqual(init.run(self.tmp / "project", ["web"]).notices, [])
@@ -229,6 +249,16 @@ class FailureTest(TempDirCase):
         core, stacks = self.make_template({"permissions": {"allow": ["a"]}}, "[1, 2]")
         with self.assertRaises(init.InitError):
             init.run(self.target, ["demo"], core_dir=core, stacks_dir=stacks)
+        self.assertEqual(tree(self.target), [])
+
+    def test_two_modules_providing_the_same_file_fails_cleanly(self):
+        core, stacks = self.make_template({"permissions": {"allow": ["a"]}}, "{}")
+        for name, text in (("demo", "one\n"), ("other", "two\n")):
+            (stacks / name / "files").mkdir(parents=True, exist_ok=True)
+            (stacks / name / "files/shared.txt").write_text(text, encoding="utf-8")
+        with self.assertRaises(init.InitError) as ctx:
+            init.run(self.target, ["demo", "other"], core_dir=core, stacks_dir=stacks)
+        self.assertIn("shared.txt", str(ctx.exception))
         self.assertEqual(tree(self.target), [])
 
     def test_merge_conflict_fails_cleanly(self):

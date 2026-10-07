@@ -111,6 +111,14 @@ def assemble(stacks, core_dir, stacks_dir):
         stack = stacks_dir / name
         for rule in sorted((stack / "rules").glob("*.md")):
             files[f"{RULES_DIR}/{rule.name}"] = rule.read_text(encoding="utf-8")
+        for path in sorted((stack / "files").rglob("*")):
+            if not path.is_file() or path.name in IGNORED_NAMES:
+                continue
+            rel = path.relative_to(stack / "files").as_posix()
+            text = path.read_text(encoding="utf-8")
+            if files.get(rel, text) != text:
+                raise InitError(f"stacks/{name}/files/{rel}: 다른 모듈이나 코어가 같은 경로에 다른 내용을 설치합니다.")
+            files[rel] = text
         section = stack / "PROJECT.section.md"
         if section.is_file():
             body = files.get(PROJECT, "").rstrip("\n")

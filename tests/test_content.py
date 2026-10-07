@@ -9,7 +9,8 @@ STACKS = ROOT / "stacks"
 
 CORE_RULES = ["workflow", "spec-driven", "spec-structure", "tdd", "scope", "git", "communication"]
 SCOPED_CORE_RULES = ["design-fidelity"]
-STACK_NAMES = ["backend", "mobile", "python-data", "web"]
+STACK_NAMES = ["backend", "github-ci", "mobile", "python-data", "web"]
+STACKS_WITHOUT_RULES = ["github-ci"]
 
 
 class CoreContentTest(unittest.TestCase):
@@ -75,7 +76,7 @@ class SpecTemplateTest(unittest.TestCase):
         self.assertLess(lines.index("## 규칙"), lines.index("## 변경 이력"))
         self.assertIn("## 설명", lines)
         self.assertIn("## 수용 기준", lines)
-        self.assertTrue(any(line.startswith("상태:") for line in lines))
+        self.assertFalse(any(line.startswith("상태:") for line in lines))
         self.assertTrue(any(line.startswith("- [ ] ") for line in lines))
         self.assertTrue(any(line.startswith("ID 접두사:") for line in lines))
 
@@ -103,7 +104,26 @@ class StackContentTest(unittest.TestCase):
 
     def test_stack_rule_named_after_stack(self):
         for name in STACK_NAMES:
-            self.assertTrue((STACKS / name / "rules" / f"{name}.md").is_file(), name)
+            expected = name not in STACKS_WITHOUT_RULES
+            self.assertEqual((STACKS / name / "rules" / f"{name}.md").is_file(), expected, name)
+
+    def test_github_ci_module_files(self):
+        files = STACKS / "github-ci/files"
+        found = sorted(p.relative_to(files).as_posix() for p in files.rglob("*") if p.is_file())
+        self.assertEqual(found, [
+            ".github/workflows/ci.yml",
+            "scripts/ci/backend.sh",
+            "scripts/ci/changed.sh",
+            "scripts/ci/schema.sh",
+            "scripts/ci/specs.sh",
+            "scripts/ci/web.sh",
+        ])
+        workflow = (files / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        for needle in ("pull_request:", "workflow_dispatch:", "cancel-in-progress", "draft == false",
+                       "timeout-minutes", "ubuntu-latest", "scripts/ci/changed.sh", "contents: read"):
+            self.assertIn(needle, workflow, needle)
+        self.assertNotIn("macos", workflow)
+        self.assertNotIn("push:", workflow)
 
     def test_stack_rules_have_paths(self):
         rules = sorted(STACKS.glob("*/rules/*.md"))
