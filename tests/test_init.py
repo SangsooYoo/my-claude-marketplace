@@ -222,6 +222,80 @@ class FailureTest(TempDirCase):
         self.assertEqual(tree(self.target), [])
 
 
+class UpdateTest(TempDirCase):
+    def test_update_replaces_managed_files(self):
+        init.run(self.target, ["web"])
+        for rel in ("CLAUDE.md", ".claude/rules/workflow.md", ".claude/rules/web.md"):
+            (self.target / rel).write_text("stale\n", encoding="utf-8")
+        result = init.run(self.target, ["web"], update=True)
+        self.assertEqual(read(self.target / "CLAUDE.md"), read(ROOT / "core/CLAUDE.md"))
+        self.assertEqual(
+            read(self.target / ".claude/rules/workflow.md"), read(ROOT / "core/.claude/rules/workflow.md")
+        )
+        self.assertEqual(read(self.target / ".claude/rules/web.md"), read(ROOT / "stacks/web/rules/web.md"))
+        self.assertEqual(
+            sorted(result.replaced), [".claude/rules/web.md", ".claude/rules/workflow.md", "CLAUDE.md"]
+        )
+        self.assertEqual(result.written, [])
+
+    def test_update_reports_unchanged_files_as_skipped(self):
+        init.run(self.target, [])
+        result = init.run(self.target, [], update=True)
+        self.assertEqual(result.replaced, [])
+        self.assertIn("CLAUDE.md", result.skipped)
+
+    def test_update_keeps_project_files(self):
+        init.run(self.target, ["web"])
+        (self.target / "PROJECT.md").write_text("my project\n", encoding="utf-8")
+        (self.target / ".claude/settings.json").write_text('{"mine": true}\n', encoding="utf-8")
+        result = init.run(self.target, ["web"], update=True)
+        self.assertEqual(read(self.target / "PROJECT.md"), "my project\n")
+        self.assertEqual(read(self.target / ".claude/settings.json"), '{"mine": true}\n')
+        self.assertNotIn("PROJECT.md", result.replaced + result.written + result.skipped)
+        self.assertIsNone(result.pending_settings)
+
+    def test_update_keeps_foreign_rules(self):
+        init.run(self.target, [])
+        (self.target / ".claude/rules/custom.md").write_text("custom\n", encoding="utf-8")
+        init.run(self.target, [], update=True)
+        self.assertEqual(read(self.target / ".claude/rules/custom.md"), "custom\n")
+
+    def test_update_without_stacks_leaves_stack_rules(self):
+        init.run(self.target, ["web"])
+        (self.target / ".claude/rules/web.md").write_text("edited\n", encoding="utf-8")
+        init.run(self.target, [], update=True)
+        self.assertEqual(read(self.target / ".claude/rules/web.md"), "edited\n")
+
+    def test_update_on_fresh_project(self):
+        result = init.run(self.target, [], update=True)
+        managed = sorted(rel for rel in CORE_FILES if rel not in ("PROJECT.md", ".claude/settings.json"))
+        self.assertEqual(tree(self.target), managed)
+        self.assertEqual(sorted(result.written), managed)
+
+    def test_update_dry_run(self):
+        init.run(self.target, [])
+        (self.target / "CLAUDE.md").write_text("stale\n", encoding="utf-8")
+        result = init.run(self.target, [], update=True, dry_run=True)
+        self.assertEqual(read(self.target / "CLAUDE.md"), "stale\n")
+        self.assertEqual(result.replaced, ["CLAUDE.md"])
+
+    def test_update_refuses_directory_in_place_of_file(self):
+        (self.target / "CLAUDE.md").mkdir()
+        with self.assertRaises(init.InitError):
+            init.run(self.target, [], update=True)
+        self.assertEqual(tree(self.target), [])
+
+    def test_main_update(self):
+        init.run(self.target, [])
+        (self.target / "CLAUDE.md").write_text("stale\n", encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = init.main([str(self.target), "--update"])
+        self.assertEqual(code, 0)
+        self.assertIn("교체: CLAUDE.md", out.getvalue())
+        self.assertEqual(read(self.target / "CLAUDE.md"), read(ROOT / "core/CLAUDE.md"))
+
+
 class MainTest(TempDirCase):
     def call(self, *argv):
         out, err = io.StringIO(), io.StringIO()

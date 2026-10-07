@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install the shared Claude environment template into a project.
 
-    python3 bin/init.py <target> [--stacks a,b] [--dry-run]
+    python3 bin/init.py <target> [--stacks a,b] [--update] [--dry-run]
 
 Everything to install is assembled and validated in memory first, so a failure
 never leaves a half-installed target behind.
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 STACKS = ROOT / "stacks"
 
+CLAUDE = "CLAUDE.md"
 SETTINGS = ".claude/settings.json"
 PROJECT = "PROJECT.md"
 RULES_DIR = ".claude/rules"
@@ -38,6 +39,7 @@ class InitError(Exception):
 @dataclass
 class Result:
     written: list = field(default_factory=list)
+    replaced: list = field(default_factory=list)
     skipped: list = field(default_factory=list)
     pending_settings: str | None = None
     notices: list = field(default_factory=list)
@@ -129,7 +131,12 @@ def _check_parents(target, rel):
             raise InitError(f"{path}: 디렉터리가 있어야 할 자리에 파일이 있습니다.")
 
 
-def run(target, stacks, *, dry_run=False, core_dir=CORE, stacks_dir=STACKS):
+def _is_managed(rel):
+    """Files the template owns outright, which --update may replace."""
+    return rel == CLAUDE or rel.startswith(RULES_DIR + "/")
+
+
+def run(target, stacks, *, update=False, dry_run=False, core_dir=CORE, stacks_dir=STACKS):
     target = Path(target)
     if not target.is_dir():
         raise InitError(f"대상 경로가 없거나 디렉터리가 아닙니다: {target}")
@@ -140,12 +147,22 @@ def run(target, stacks, *, dry_run=False, core_dir=CORE, stacks_dir=STACKS):
         raise InitError(f"알 수 없는 스택: {', '.join(unknown)}. 사용 가능한 스택: {', '.join(known)}")
 
     files = assemble(stacks, core_dir, stacks_dir)
+    if update:
+        files = {rel: text for rel, text in files.items() if _is_managed(rel)}
     result = Result(notices=[NOTICES[name] for name in stacks if name in NOTICES])
     to_write = []
     for rel, text in files.items():
         _check_parents(target, rel)
         dest = target / rel
-        if dest.exists() or dest.is_symlink():
+        if update and dest.is_file():
+            if dest.read_text(encoding="utf-8") == text:
+                result.skipped.append(rel)
+            else:
+                result.replaced.append(rel)
+                to_write.append((dest, text))
+        elif update and dest.exists():
+            raise InitError(f"{dest}: 파일이 있어야 할 자리에 디렉터리가 있습니다.")
+        elif dest.exists() or dest.is_symlink():
             result.skipped.append(rel)
             if rel == SETTINGS and (not dest.is_file() or dest.read_text(encoding="utf-8") != text):
                 result.pending_settings = text
@@ -160,13 +177,15 @@ def run(target, stacks, *, dry_run=False, core_dir=CORE, stacks_dir=STACKS):
     return result
 
 
-def _report(result, dry_run):
+def _report(result, update, dry_run):
     if dry_run:
         print("[dry-run] 파일을 쓰지 않고 수행할 동작만 보여줍니다.")
     for rel in result.written:
         print(f"작성: {rel}")
+    for rel in result.replaced:
+        print(f"교체: {rel}")
     for rel in result.skipped:
-        print(f"건너뜀(이미 있음): {rel}")
+        print(f"건너뜀({'변경 없음' if update else '이미 있음'}): {rel}")
     if result.pending_settings is not None:
         print(f"\n{SETTINGS}이 이미 있어 병합하지 않았습니다. 필요한 항목을 직접 반영하세요:")
         print(result.pending_settings, end="")
@@ -180,14 +199,24 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Claude 공통 환경 템플릿을 프로젝트에 설치합니다.")
     parser.add_argument("target", help="설치할 프로젝트 디렉터리")
     parser.add_argument("--stacks", help=f"쉼표로 구분한 스택 이름 ({', '.join(available_stacks(STACKS))})")
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help=f"{CLAUDE}와 템플릿 규칙 파일만 최신으로 교체 (스택 규칙은 --stacks로 지정)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 수행할 동작만 출력")
     args = parser.parse_args(argv)
     try:
-        result = run(Path(args.target).expanduser(), parse_stacks(args.stacks), dry_run=args.dry_run)
+        result = run(
+            Path(args.target).expanduser(),
+            parse_stacks(args.stacks),
+            update=args.update,
+            dry_run=args.dry_run,
+        )
     except InitError as error:
         print(f"오류: {error}", file=sys.stderr)
         return 1
-    _report(result, args.dry_run)
+    _report(result, args.update, args.dry_run)
     return 0
 
 
