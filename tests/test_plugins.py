@@ -49,6 +49,27 @@ class MyAgentSkillTest(unittest.TestCase):
                 self.assertNotIn(needle, text, f"{path}: {needle}")
 
 
+class MyAgentDesignTest(unittest.TestCase):
+    ROOT_DIR = PLUGINS / "my-agent-design"
+
+    def test_design_fidelity_skill_frontmatter(self):
+        fields = frontmatter(self.ROOT_DIR / "skills/design-fidelity/SKILL.md")
+        self.assertEqual(fields.get("name"), "design-fidelity")
+        self.assertTrue(fields.get("description"))
+
+    def test_design_checker_reports_an_overall_verdict(self):
+        text = (self.ROOT_DIR / "agents/design-checker.md").read_text(encoding="utf-8")
+        for verdict in ("일치", "차이 있음", "판단 불가"):
+            self.assertIn(f"**{verdict}**", text, verdict)
+        self.assertIn("전체 판정: ", text)
+
+    def test_design_checker_is_read_only(self):
+        fields = frontmatter(self.ROOT_DIR / "agents/design-checker.md")
+        self.assertEqual(fields.get("name"), "design-checker")
+        tools = [tool.strip() for tool in fields["tools"].split(",")]
+        self.assertEqual(sorted(tools), ["Bash", "Glob", "Grep", "Read"])
+
+
 class MyAgentAgentTest(unittest.TestCase):
     AGENTS_DIR = PLUGINS / "my-agent/agents"
 

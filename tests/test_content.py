@@ -8,7 +8,6 @@ CORE = ROOT / "core"
 STACKS = ROOT / "stacks"
 
 CORE_RULES = ["workflow", "spec-driven", "spec-structure", "tdd", "scope", "git", "communication"]
-SCOPED_CORE_RULES = ["design-fidelity"]
 STACK_NAMES = ["backend", "github-ci", "mobile", "python-data", "web"]
 STACKS_WITHOUT_RULES = ["github-ci"]
 
@@ -24,13 +23,7 @@ class CoreContentTest(unittest.TestCase):
 
     def test_no_unexpected_core_rules(self):
         found = sorted(p.stem for p in (CORE / ".claude/rules").glob("*.md"))
-        self.assertEqual(found, sorted(CORE_RULES + SCOPED_CORE_RULES))
-
-    def test_scoped_core_rules_have_paths(self):
-        for name in SCOPED_CORE_RULES:
-            lines = (CORE / f".claude/rules/{name}.md").read_text(encoding="utf-8").splitlines()
-            self.assertEqual(lines[:2], ["---", "paths:"], name)
-            self.assertIn("---", lines[2:], name)
+        self.assertEqual(found, sorted(CORE_RULES))
 
     def test_claude_md_imports_project(self):
         lines = (CORE / "CLAUDE.md").read_text(encoding="utf-8").splitlines()
@@ -53,7 +46,7 @@ class CoreContentTest(unittest.TestCase):
             self.assertFalse(text.startswith("---"), name)
 
     def test_core_rules_length(self):
-        for name in CORE_RULES + SCOPED_CORE_RULES:
+        for name in CORE_RULES:
             text = (CORE / f".claude/rules/{name}.md").read_text(encoding="utf-8")
             self.assertLessEqual(len(text.splitlines()), 40, name)
 
@@ -171,25 +164,6 @@ class SkillContentTest(unittest.TestCase):
             fields = frontmatter(CORE / ".claude/skills" / name / "SKILL.md")
             self.assertEqual(fields.get("name"), name)
             self.assertTrue(fields.get("description"), name)
-
-
-class AgentContentTest(unittest.TestCase):
-    def test_expected_agents(self):
-        found = sorted(p.name for p in (CORE / ".claude/agents").iterdir())
-        self.assertEqual(found, ["design-checker.md"])
-
-    def test_design_checker_reports_an_overall_verdict(self):
-        text = (CORE / ".claude/agents/design-checker.md").read_text(encoding="utf-8")
-        for verdict in ("일치", "차이 있음", "판단 불가"):
-            self.assertIn(f"**{verdict}**", text, verdict)
-        self.assertIn("전체 판정: ", text)
-
-    def test_design_checker_is_read_only(self):
-        fields = frontmatter(CORE / ".claude/agents/design-checker.md")
-        self.assertEqual(fields.get("name"), "design-checker")
-        self.assertTrue(fields.get("description"))
-        tools = [tool.strip() for tool in fields["tools"].split(",")]
-        self.assertEqual(sorted(tools), ["Bash", "Glob", "Grep", "Read"])
 
 
 if __name__ == "__main__":

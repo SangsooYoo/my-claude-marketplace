@@ -20,8 +20,6 @@ CORE_FILES = [
     ".claude/rules/workflow.md",
     ".claude/rules/spec-driven.md",
     ".claude/rules/spec-structure.md",
-    ".claude/rules/design-fidelity.md",
-    ".claude/agents/design-checker.md",
     ".claude/skills/change/SKILL.md",
     "docs/specs/_templates/change.md",
     ".claude/stop-checks.sh",
@@ -301,7 +299,7 @@ class UpdateTest(TempDirCase):
 
     def test_update_replaces_template_skills_and_agents(self):
         init.run(self.target, [])
-        managed = [".claude/skills/wrap-up/SKILL.md", ".claude/agents/design-checker.md"]
+        managed = [".claude/skills/wrap-up/SKILL.md", ".claude/skills/change/SKILL.md"]
         for rel in managed:
             (self.target / rel).write_text("stale\n", encoding="utf-8")
         result = init.run(self.target, [], update=True)
