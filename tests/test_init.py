@@ -55,8 +55,7 @@ class TempDirCase(unittest.TestCase):
         (core / "CLAUDE.md").write_text("claude\n", encoding="utf-8")
         (core / "PROJECT.md").write_text("project\n", encoding="utf-8")
         (core / ".claude/settings.json").write_text(json.dumps(core_settings), encoding="utf-8")
-        (stacks / "demo/rules").mkdir(parents=True)
-        (stacks / "demo/rules/demo.md").write_text("rule\n", encoding="utf-8")
+        (stacks / "demo").mkdir(parents=True)
         (stacks / "demo/settings.json").write_text(fragment_text, encoding="utf-8")
         return core, stacks
 

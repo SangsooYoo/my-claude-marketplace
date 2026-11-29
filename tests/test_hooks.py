@@ -98,7 +98,14 @@ class StopCheckRunnerTest(unittest.TestCase):
 
     def test_default_checks_file_passes(self):
         self.write_checks(DEFAULT_CHECKS.read_text(encoding="utf-8"))
-        self.assertEqual(self.run_hook().returncode, 0)
+        subprocess.run(["git", "init", "-q"], cwd=self.project, check=True)
+        done = subprocess.run(
+            ["sh", str(RUNNER)], input='{"session_id": "s8"}', capture_output=True, text=True,
+            env={"CLAUDE_PROJECT_DIR": str(self.project), "TMPDIR": str(self.state),
+                 "CLAUDE_PLUGIN_ROOT": str(ROOT / "plugins/my-agent"),
+                 "PATH": "/usr/local/bin:/usr/bin:/bin"},
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_default_checks_skip_without_plugin_root(self):
         self.write_checks(DEFAULT_CHECKS.read_text(encoding="utf-8"))

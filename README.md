@@ -19,6 +19,8 @@ SangsooYoo의 개인 Claude Code 마켓플레이스 겸 공용 환경 템플릿 
 
 `/my-agent:commit`과 `/my-agent:pr`은 직접 실행할 때만 동작합니다. Claude가 스스로 실행하지 않습니다.
 
+`my-agent` 플러그인의 스킬은 `bin/init.py`가 설치하는 파일(`docs/specs/_templates/`, `.claude/rules/git.md`, `.claude/rules/tdd.md` 등)을 전제로 쓰여 있습니다. 두 부분은 독립적으로 배포되지만 독립적으로 동작하지는 않으므로, `init.py`로 설치하지 않은 프로젝트에서 `my-agent` 플러그인만 켜면 `/my-agent:change`의 1단계 같은 곳에서 그 파일들이 없다는 것을 보고하며 멈춥니다.
+
 ## 설치
 
 Python 3.10 이상이 필요합니다. 외부 패키지는 쓰지 않습니다.
@@ -35,7 +37,13 @@ python3 bin/init.py <프로젝트 경로> --stacks web,backend
 | `--dry-run` | 파일을 쓰지 않고 수행할 동작만 출력합니다. |
 | `--update` | `CLAUDE.md`와 템플릿의 규칙 파일만 최신으로 교체합니다. 스킬, 에이전트, 훅은 플러그인 갱신으로 받습니다. |
 
-사용 가능한 스택은 `python-data`, `web`, `backend`, `mobile`입니다. `github-ci`는 스택이 아니라 GitHub Actions 검사를 설치하는 선택 모듈이며 같은 옵션으로 지정합니다. 디자인 플러그인(`my-agent-design`)은 `--stacks`가 아니라 프로젝트 `settings.json`의 `enabledPlugins`에 직접 추가합니다.
+사용 가능한 스택은 `python-data`, `web`, `backend`, `mobile`입니다. `github-ci`는 스택이 아니라 GitHub Actions 검사를 설치하는 선택 모듈이며 같은 옵션으로 지정합니다. 디자인 플러그인(`my-agent-design`)은 `--stacks`가 아니라 프로젝트 `.claude/settings.json`의 `enabledPlugins`에 다음 키를 직접 추가해서 켭니다:
+
+```json
+"enabledPlugins": {
+  "my-agent-design@my-claude-marketplace": true
+}
+```
 
 ## 설치되는 파일
 

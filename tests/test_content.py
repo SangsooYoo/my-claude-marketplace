@@ -119,14 +119,12 @@ class StackContentTest(unittest.TestCase):
         self.assertNotIn("push:", workflow)
 
     def test_stack_settings_valid(self):
+        # github-ci is a files-only module (no settings.json fragment); nothing to check for it here.
         fragments = sorted(STACKS.glob("*/settings.json"))
         self.assertTrue(fragments)
         for fragment in fragments:
             name = fragment.parent.name
             settings = json.loads(fragment.read_text(encoding="utf-8"))
-            if name == "github-ci":
-                self.assertEqual(list(settings), ["permissions"], fragment)
-                continue
             self.assertTrue(set(settings) <= {"permissions", "enabledPlugins"}, fragment)
             if "permissions" in settings:
                 self.assertEqual(list(settings["permissions"]), ["allow"], fragment)
