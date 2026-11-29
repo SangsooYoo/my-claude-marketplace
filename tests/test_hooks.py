@@ -84,16 +84,13 @@ class StopCheckRunnerTest(unittest.TestCase):
         self.assertEqual(self.run_hook("s2").returncode, 2)
 
     def test_default_checks_catch_a_secret(self):
-        hooks = self.project / ".claude/hooks"
-        hooks.mkdir()
-        for name in ("check-secrets.py", "check-spec-ids.py"):
-            (hooks / name).write_text((ROOT / "plugins/my-agent/hooks" / name).read_text(encoding="utf-8"), encoding="utf-8")
         self.write_checks(DEFAULT_CHECKS.read_text(encoding="utf-8"))
         subprocess.run(["git", "init", "-q"], cwd=self.project, check=True)
         (self.project / "config.py").write_text("KEY = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'\n", encoding="utf-8")
         done = subprocess.run(
             ["sh", str(RUNNER)], input='{"session_id": "s9"}', capture_output=True, text=True,
             env={"CLAUDE_PROJECT_DIR": str(self.project), "TMPDIR": str(self.state),
+                 "CLAUDE_PLUGIN_ROOT": str(ROOT / "plugins/my-agent"),
                  "PATH": "/usr/local/bin:/usr/bin:/bin"},
         )
         self.assertEqual(done.returncode, 2, done.stderr)
@@ -102,6 +99,17 @@ class StopCheckRunnerTest(unittest.TestCase):
     def test_default_checks_file_passes(self):
         self.write_checks(DEFAULT_CHECKS.read_text(encoding="utf-8"))
         self.assertEqual(self.run_hook().returncode, 0)
+
+    def test_default_checks_skip_without_plugin_root(self):
+        self.write_checks(DEFAULT_CHECKS.read_text(encoding="utf-8"))
+        subprocess.run(["git", "init", "-q"], cwd=self.project, check=True)
+        (self.project / "config.py").write_text("KEY = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'\n", encoding="utf-8")
+        done = subprocess.run(
+            ["sh", str(RUNNER)], input='{"session_id": "s9"}', capture_output=True, text=True,
+            env={"CLAUDE_PROJECT_DIR": str(self.project), "TMPDIR": str(self.state),
+                 "PATH": "/usr/local/bin:/usr/bin:/bin"},
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":
