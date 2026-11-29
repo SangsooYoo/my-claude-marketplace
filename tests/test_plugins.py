@@ -48,6 +48,30 @@ class MyAgentSkillTest(unittest.TestCase):
                 self.assertNotIn(needle, text, f"{path}: {needle}")
 
 
+class MarketplaceTest(unittest.TestCase):
+    PLUGIN_NAMES = [
+        "my-agent", "my-agent-design", "my-agent-web",
+        "my-agent-backend", "my-agent-mobile", "my-agent-python-data",
+    ]
+
+    def test_marketplace_lists_every_plugin(self):
+        manifest = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "my-claude-marketplace")
+        names = sorted(p["name"] for p in manifest["plugins"])
+        self.assertEqual(names, sorted(self.PLUGIN_NAMES))
+        for entry in manifest["plugins"]:
+            self.assertEqual(entry["source"], f"./plugins/{entry['name']}")
+
+    def test_every_plugin_source_exists(self):
+        for name in self.PLUGIN_NAMES:
+            self.assertTrue((PLUGINS / name / ".claude-plugin/plugin.json").is_file(), name)
+
+    def test_no_plugin_declares_a_version(self):
+        for name in self.PLUGIN_NAMES:
+            manifest = json.loads((PLUGINS / name / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+            self.assertNotIn("version", manifest, name)
+
+
 class StackPluginTest(unittest.TestCase):
     STACKS = ["web", "backend", "mobile", "python-data"]
 

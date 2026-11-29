@@ -1,0 +1,39 @@
+{
+  "name": "my-claude-marketplace",
+  "description": "SangsooYoo의 개인 Claude Code 작업 절차·디자인 충실도·스택별 규칙 플러그인 모음.",
+  "owner": {
+    "name": "SangsooYoo"
+  },
+  "plugins": [
+    {
+      "name": "my-agent",
+      "description": "사양 변경부터 커밋 정리까지의 공통 작업 절차 스킬, 스펙 검토/대조 에이전트, 위험한 명령 확인과 종료 검사 훅.",
+      "source": "./plugins/my-agent"
+    },
+    {
+      "name": "my-agent-design",
+      "description": "디자인 원본(프로토타입, 캔버스, 디자인 파일) 기반 작업의 충실도 스킬과 디자인 왕복 스킬, 화면 대조 에이전트.",
+      "source": "./plugins/my-agent-design"
+    },
+    {
+      "name": "my-agent-web",
+      "description": "웹 프론트엔드 코드를 다룰 때 적용되는 규칙 스킬.",
+      "source": "./plugins/my-agent-web"
+    },
+    {
+      "name": "my-agent-backend",
+      "description": "백엔드/API 코드를 다룰 때 적용되는 규칙 스킬.",
+      "source": "./plugins/my-agent-backend"
+    },
+    {
+      "name": "my-agent-mobile",
+      "description": "iOS/Android 네이티브 코드를 다룰 때 적용되는 규칙 스킬.",
+      "source": "./plugins/my-agent-mobile"
+    },
+    {
+      "name": "my-agent-python-data",
+      "description": "Python 데이터/ML 코드를 다룰 때 적용되는 규칙 스킬.",
+      "source": "./plugins/my-agent-python-data"
+    }
+  ]
+}
