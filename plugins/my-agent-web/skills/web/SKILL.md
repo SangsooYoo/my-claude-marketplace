@@ -1,6 +1,6 @@
 ---
-paths:
-  - "**/*.{ts,tsx,js,jsx,css,vue,svelte}"
+name: web
+description: 웹 프론트엔드 코드(`.ts`, `.tsx`, `.js`, `.jsx`, `.css`, `.vue`, `.svelte`)를 다루거나 고칠 때 적용되는 규칙
 ---
 
 # 웹 규칙

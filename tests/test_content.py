@@ -9,7 +9,6 @@ STACKS = ROOT / "stacks"
 
 CORE_RULES = ["workflow", "spec-driven", "spec-structure", "tdd", "scope", "git", "communication"]
 STACK_NAMES = ["backend", "github-ci", "mobile", "python-data", "web"]
-STACKS_WITHOUT_RULES = ["github-ci"]
 
 
 class CoreContentTest(unittest.TestCase):
@@ -92,11 +91,6 @@ class StackContentTest(unittest.TestCase):
         found = sorted(p.name for p in STACKS.iterdir() if p.is_dir())
         self.assertEqual(found, STACK_NAMES)
 
-    def test_stack_rule_named_after_stack(self):
-        for name in STACK_NAMES:
-            expected = name not in STACKS_WITHOUT_RULES
-            self.assertEqual((STACKS / name / "rules" / f"{name}.md").is_file(), expected, name)
-
     def test_github_ci_module_files(self):
         files = STACKS / "github-ci/files"
         found = sorted(p.relative_to(files).as_posix() for p in files.rglob("*") if p.is_file())
@@ -115,23 +109,22 @@ class StackContentTest(unittest.TestCase):
         self.assertNotIn("macos", workflow)
         self.assertNotIn("push:", workflow)
 
-    def test_stack_rules_have_paths(self):
-        rules = sorted(STACKS.glob("*/rules/*.md"))
-        self.assertTrue(rules)
-        for rule in rules:
-            lines = rule.read_text(encoding="utf-8").splitlines()
-            self.assertEqual(lines[:2], ["---", "paths:"], rule)
-            self.assertIn("---", lines[2:], rule)
-            self.assertTrue(lines[2].startswith('  - "'), rule)
-
     def test_stack_settings_valid(self):
         fragments = sorted(STACKS.glob("*/settings.json"))
         self.assertTrue(fragments)
         for fragment in fragments:
+            name = fragment.parent.name
             settings = json.loads(fragment.read_text(encoding="utf-8"))
-            self.assertEqual(list(settings), ["permissions"], fragment)
-            self.assertEqual(list(settings["permissions"]), ["allow"], fragment)
-            self.assertTrue(settings["permissions"]["allow"], fragment)
+            if name == "github-ci":
+                self.assertEqual(list(settings), ["permissions"], fragment)
+                continue
+            self.assertTrue(set(settings) <= {"permissions", "enabledPlugins"}, fragment)
+            if "permissions" in settings:
+                self.assertEqual(list(settings["permissions"]), ["allow"], fragment)
+                self.assertTrue(settings["permissions"]["allow"], fragment)
+            self.assertEqual(
+                settings["enabledPlugins"], {f"my-agent-{name}@my-claude-marketplace": True}, fragment
+            )
 
     def test_stack_sections_start_with_heading(self):
         sections = sorted(STACKS.glob("*/PROJECT.section.md"))

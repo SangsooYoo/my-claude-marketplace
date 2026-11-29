@@ -5,5 +5,8 @@
       "Bash(npm test:*)",
       "Bash(npx tsc:*)"
     ]
+  },
+  "enabledPlugins": {
+    "my-agent-web@my-claude-marketplace": true
   }
 }

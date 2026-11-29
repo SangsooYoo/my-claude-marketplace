@@ -48,6 +48,20 @@ class MyAgentSkillTest(unittest.TestCase):
                 self.assertNotIn(needle, text, f"{path}: {needle}")
 
 
+class StackPluginTest(unittest.TestCase):
+    STACKS = ["web", "backend", "mobile", "python-data"]
+
+    def test_plugin_json_and_skill_exist(self):
+        for name in self.STACKS:
+            plugin_dir = PLUGINS / f"my-agent-{name}"
+            manifest = json.loads((plugin_dir / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["name"], f"my-agent-{name}")
+            self.assertNotIn("version", manifest)
+            fields = frontmatter(plugin_dir / f"skills/{name}/SKILL.md")
+            self.assertEqual(fields.get("name"), name)
+            self.assertTrue(fields.get("description"), name)
+
+
 class DesignRoundtripTest(unittest.TestCase):
     PATH = PLUGINS / "my-agent-design/skills/design-roundtrip/SKILL.md"
 

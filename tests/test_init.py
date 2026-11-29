@@ -104,6 +104,32 @@ class MergeSettingsTest(unittest.TestCase):
         with self.assertRaises(init.InitError):
             init.merge_settings(base, fragment, "frag")
 
+    def test_merge_unions_enabled_plugins_by_key(self):
+        base = {"enabledPlugins": {"my-agent@my-claude-marketplace": True}}
+        fragment = {"enabledPlugins": {"my-agent-web@my-claude-marketplace": True}}
+        merged = init.merge_settings(base, fragment, "frag")
+        self.assertEqual(merged["enabledPlugins"], {
+            "my-agent@my-claude-marketplace": True,
+            "my-agent-web@my-claude-marketplace": True,
+        })
+
+    def test_merge_enabled_plugins_same_key_same_value_is_not_a_conflict(self):
+        base = {"enabledPlugins": {"my-agent@my-claude-marketplace": True}}
+        merged = init.merge_settings(base, {"enabledPlugins": {"my-agent@my-claude-marketplace": True}}, "frag")
+        self.assertEqual(merged["enabledPlugins"], {"my-agent@my-claude-marketplace": True})
+
+    def test_merge_enabled_plugins_conflict_raises(self):
+        base = {"enabledPlugins": {"my-agent@my-claude-marketplace": True}}
+        fragment = {"enabledPlugins": {"my-agent@my-claude-marketplace": False}}
+        with self.assertRaises(init.InitError):
+            init.merge_settings(base, fragment, "frag")
+
+    def test_merge_unions_extra_known_marketplaces_by_key(self):
+        base = {"extraKnownMarketplaces": {"a": {"source": {"source": "github", "repo": "x/a"}}}}
+        fragment = {"extraKnownMarketplaces": {"b": {"source": {"source": "github", "repo": "x/b"}}}}
+        merged = init.merge_settings(base, fragment, "frag")
+        self.assertEqual(sorted(merged["extraKnownMarketplaces"]), ["a", "b"])
+
 
 class InstallTest(TempDirCase):
     def test_core_only_install(self):
@@ -115,31 +141,40 @@ class InstallTest(TempDirCase):
 
     def test_stack_install(self):
         init.run(self.target, ["python-data"])
-        self.assertEqual(
-            read(self.target / ".claude/rules/python-data.md"),
-            read(ROOT / "stacks/python-data/rules/python-data.md"),
-        )
+        self.assertFalse((self.target / ".claude/rules/python-data.md").exists())
         project = read(self.target / "PROJECT.md")
         self.assertTrue(project.startswith(read(ROOT / "core/PROJECT.md")))
         self.assertIn("\n\n## Python 데이터/ML\n", project)
-        allow = json.loads(read(self.target / ".claude/settings.json"))["permissions"]["allow"]
-        self.assertIn("Bash(git status:*)", allow)
-        self.assertIn("Bash(pytest:*)", allow)
-
-    def test_stack_without_settings_fragment(self):
-        init.run(self.target, ["backend"])
+        settings = json.loads(read(self.target / ".claude/settings.json"))
+        self.assertIn("Bash(git status:*)", settings["permissions"]["allow"])
+        self.assertIn("Bash(pytest:*)", settings["permissions"]["allow"])
         self.assertEqual(
-            json.loads(read(self.target / ".claude/settings.json")),
-            json.loads(read(ROOT / "core/.claude/settings.json")),
+            settings["enabledPlugins"], {"my-agent-python-data@my-claude-marketplace": True}
         )
-        self.assertTrue((self.target / ".claude/rules/backend.md").is_file())
+
+    def test_stack_with_only_enabled_plugins_fragment(self):
+        init.run(self.target, ["backend"])
+        settings = json.loads(read(self.target / ".claude/settings.json"))
+        self.assertEqual(
+            settings["permissions"],
+            json.loads(read(ROOT / "core/.claude/settings.json"))["permissions"],
+        )
+        self.assertEqual(settings["enabledPlugins"], {"my-agent-backend@my-claude-marketplace": True})
+        self.assertFalse((self.target / ".claude/rules/backend.md").exists())
 
     def test_multiple_stacks_no_duplicate_permissions(self):
         init.run(self.target, ["python-data", "web", "backend", "mobile"])
-        permissions = json.loads(read(self.target / ".claude/settings.json"))["permissions"]
+        settings = json.loads(read(self.target / ".claude/settings.json"))
+        permissions = settings["permissions"]
         for key, values in permissions.items():
             self.assertEqual(len(values), len(set(values)), key)
         self.assertIn("Bash(npm test:*)", permissions["allow"])
+        self.assertEqual(set(settings["enabledPlugins"]), {
+            "my-agent-python-data@my-claude-marketplace",
+            "my-agent-web@my-claude-marketplace",
+            "my-agent-backend@my-claude-marketplace",
+            "my-agent-mobile@my-claude-marketplace",
+        })
         project = read(self.target / "PROJECT.md")
         self.assertLess(project.index("## Python 데이터/ML"), project.index("## 웹"))
 
@@ -156,8 +191,11 @@ class InstallTest(TempDirCase):
         for rel, text in mine.items():
             self.assertEqual(read(self.target / rel), text, rel)
         self.assertEqual(sorted(result.skipped), sorted(mine))
-        self.assertIn(".claude/rules/web.md", result.written)
         self.assertIn("Bash(npm test:*)", json.loads(result.pending_settings)["permissions"]["allow"])
+        self.assertEqual(
+            json.loads(result.pending_settings)["enabledPlugins"],
+            {"my-agent-web@my-claude-marketplace": True},
+        )
 
     def test_no_pending_settings_when_written(self):
         self.assertIsNone(init.run(self.target, ["web"]).pending_settings)
@@ -174,7 +212,7 @@ class InstallTest(TempDirCase):
         result = init.run(self.target, ["web"], dry_run=True)
         self.assertEqual(tree(self.target), [])
         self.assertIn("CLAUDE.md", result.written)
-        self.assertIn(".claude/rules/web.md", result.written)
+        self.assertIn(".claude/settings.json", result.written)
 
     def test_module_files_are_installed(self):
         result = init.run(self.target, ["github-ci"])
@@ -260,17 +298,14 @@ class FailureTest(TempDirCase):
 class UpdateTest(TempDirCase):
     def test_update_replaces_managed_files(self):
         init.run(self.target, ["web"])
-        for rel in ("CLAUDE.md", ".claude/rules/workflow.md", ".claude/rules/web.md"):
+        for rel in ("CLAUDE.md", ".claude/rules/workflow.md"):
             (self.target / rel).write_text("stale\n", encoding="utf-8")
         result = init.run(self.target, ["web"], update=True)
         self.assertEqual(read(self.target / "CLAUDE.md"), read(ROOT / "core/CLAUDE.md"))
         self.assertEqual(
             read(self.target / ".claude/rules/workflow.md"), read(ROOT / "core/.claude/rules/workflow.md")
         )
-        self.assertEqual(read(self.target / ".claude/rules/web.md"), read(ROOT / "stacks/web/rules/web.md"))
-        self.assertEqual(
-            sorted(result.replaced), [".claude/rules/web.md", ".claude/rules/workflow.md", "CLAUDE.md"]
-        )
+        self.assertEqual(sorted(result.replaced), [".claude/rules/workflow.md", "CLAUDE.md"])
         self.assertEqual(result.written, [])
 
     def test_update_reports_unchanged_files_as_skipped(self):
@@ -310,12 +345,6 @@ class UpdateTest(TempDirCase):
         init.run(self.target, [], update=True)
         for rel in foreign:
             self.assertEqual(read(self.target / rel), "mine\n", rel)
-
-    def test_update_without_stacks_leaves_stack_rules(self):
-        init.run(self.target, ["web"])
-        (self.target / ".claude/rules/web.md").write_text("edited\n", encoding="utf-8")
-        init.run(self.target, [], update=True)
-        self.assertEqual(read(self.target / ".claude/rules/web.md"), "edited\n")
 
     def test_update_on_fresh_project(self):
         result = init.run(self.target, [], update=True)
@@ -360,7 +389,10 @@ class MainTest(TempDirCase):
         code, out, _ = self.call(str(self.target), "--stacks", "web, backend")
         self.assertEqual(code, 0)
         self.assertIn("CLAUDE.md", out)
-        self.assertTrue((self.target / ".claude/rules/backend.md").is_file())
+        settings = json.loads((self.target / ".claude/settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(settings["enabledPlugins"]), {
+            "my-agent-web@my-claude-marketplace", "my-agent-backend@my-claude-marketplace",
+        })
 
     def test_main_unknown_stack(self):
         code, _, err = self.call(str(self.target), "--stacks", "nope")

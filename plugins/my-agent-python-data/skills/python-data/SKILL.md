@@ -1,7 +1,6 @@
 ---
-paths:
-  - "**/*.py"
-  - "**/*.ipynb"
+name: python-data
+description: Python 데이터/ML 코드(`.py`, `.ipynb`)를 다루거나 고칠 때 적용되는 규칙
 ---
 
 # Python 데이터/ML 규칙

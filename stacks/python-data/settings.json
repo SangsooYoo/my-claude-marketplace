@@ -5,5 +5,8 @@
       "Bash(python -m pytest:*)",
       "Bash(ruff:*)"
     ]
+  },
+  "enabledPlugins": {
+    "my-agent-python-data@my-claude-marketplace": true
   }
 }

@@ -23,11 +23,12 @@ PROJECT = "PROJECT.md"
 RULES_DIR = ".claude/rules"
 MANAGED_DIRS = (RULES_DIR, ".claude/skills", ".claude/agents", ".claude/hooks")
 PERMISSION_LISTS = ("allow", "deny", "ask")
+KEYED_MERGE_KEYS = ("enabledPlugins", "extraKnownMarketplaces")
 IGNORED_NAMES = {".DS_Store"}
 
 NOTICES = {
     "backend": (
-        "backend 규칙은 api/, server/, migrations/ 경로와 .sql 파일에서만 로드됩니다. "
+        "backend 규칙은 backend/, api/, server/, migrations/ 경로와 .sql 파일에서만 로드됩니다. "
         "프로젝트 구조가 다르면 .claude/rules/backend.md의 paths를 고치세요."
     ),
 }
@@ -64,8 +65,10 @@ def parse_stacks(raw):
 def merge_settings(base, fragment, source):
     """Return base with fragment merged in.
 
-    Permission lists are unioned in order. Any other key that is already set to
-    a different value is a conflict, because there is no safe way to pick one.
+    Permission lists are unioned in order. `enabledPlugins` and `extraKnownMarketplaces`
+    are merged key by key, conflicting only when the same key holds a different value.
+    Any other key that is already set to a different value is a conflict, because
+    there is no safe way to pick one.
     """
     merged = copy.deepcopy(base)
     for key, value in fragment.items():
@@ -82,6 +85,12 @@ def merge_settings(base, fragment, source):
                     raise InitError(f"{source}: 'permissions.{name}' 값이 기존 설정과 충돌합니다.")
                 else:
                     permissions[name] = copy.deepcopy(entry)
+        elif key in KEYED_MERGE_KEYS and isinstance(value, dict) and isinstance(merged.get(key, {}), dict):
+            target = merged.setdefault(key, {})
+            for name, entry in value.items():
+                if name in target and target[name] != entry:
+                    raise InitError(f"{source}: '{key}.{name}' 값이 기존 설정과 충돌합니다.")
+                target[name] = copy.deepcopy(entry)
         elif key in merged and merged[key] != value:
             raise InitError(f"{source}: '{key}' 값이 기존 설정과 충돌합니다.")
         else:

@@ -1,8 +1,6 @@
 ---
-paths:
-  - "ios/**"
-  - "android/**"
-  - "**/*.{swift,kt,dart}"
+name: mobile
+description: iOS/Android 네이티브 코드(`.swift`, `.kt`, `.dart`, `ios/`, `android/`)를 다루거나 고칠 때 적용되는 규칙
 ---
 
 # 모바일 규칙

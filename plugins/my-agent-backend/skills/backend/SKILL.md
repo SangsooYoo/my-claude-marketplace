@@ -1,9 +1,6 @@
 ---
-paths:
-  - "**/api/**"
-  - "**/server/**"
-  - "**/migrations/**"
-  - "**/*.sql"
+name: backend
+description: 백엔드, API, 서버, 마이그레이션, `.sql` 파일을 다루거나 고칠 때 적용되는 규칙
 ---
 
 # 백엔드 규칙
