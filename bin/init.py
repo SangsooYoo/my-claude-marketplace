@@ -21,17 +21,10 @@ CLAUDE = "CLAUDE.md"
 SETTINGS = ".claude/settings.json"
 PROJECT = "PROJECT.md"
 RULES_DIR = ".claude/rules"
-MANAGED_DIRS = (RULES_DIR, ".claude/skills", ".claude/agents", ".claude/hooks")
+MANAGED_DIRS = (RULES_DIR,)
 PERMISSION_LISTS = ("allow", "deny", "ask")
 KEYED_MERGE_KEYS = ("enabledPlugins", "extraKnownMarketplaces")
 IGNORED_NAMES = {".DS_Store"}
-
-NOTICES = {
-    "backend": (
-        "backend 규칙은 backend/, api/, server/, migrations/ 경로와 .sql 파일에서만 로드됩니다. "
-        "프로젝트 구조가 다르면 .claude/rules/backend.md의 paths를 고치세요."
-    ),
-}
 
 
 class InitError(Exception):
@@ -44,7 +37,6 @@ class Result:
     replaced: list = field(default_factory=list)
     skipped: list = field(default_factory=list)
     pending_settings: str | None = None
-    notices: list = field(default_factory=list)
 
 
 def available_stacks(stacks_dir):
@@ -118,8 +110,6 @@ def assemble(stacks, core_dir, stacks_dir):
     settings = _load_settings(core_dir / SETTINGS) if SETTINGS in files else {}
     for name in stacks:
         stack = stacks_dir / name
-        for rule in sorted((stack / "rules").glob("*.md")):
-            files[f"{RULES_DIR}/{rule.name}"] = rule.read_text(encoding="utf-8")
         for path in sorted((stack / "files").rglob("*")):
             if not path.is_file() or path.name in IGNORED_NAMES:
                 continue
@@ -167,7 +157,7 @@ def run(target, stacks, *, update=False, dry_run=False, core_dir=CORE, stacks_di
     files = assemble(stacks, core_dir, stacks_dir)
     if update:
         files = {rel: text for rel, text in files.items() if _is_managed(rel)}
-    result = Result(notices=[NOTICES[name] for name in stacks if name in NOTICES])
+    result = Result()
     to_write = []
     for rel, text in files.items():
         _check_parents(target, rel)
@@ -207,8 +197,6 @@ def _report(result, update, dry_run):
     if result.pending_settings is not None:
         print(f"\n{SETTINGS}이 이미 있어 병합하지 않았습니다. 필요한 항목을 직접 반영하세요:")
         print(result.pending_settings, end="")
-    for notice in result.notices:
-        print(f"\n안내: {notice}")
     if PROJECT in result.written:
         print(f"\n다음 단계: {PROJECT}의 각 항목을 채우세요.")
 
@@ -220,7 +208,7 @@ def main(argv=None):
     parser.add_argument(
         "--update",
         action="store_true",
-        help=f"{CLAUDE}와 템플릿의 규칙, 스킬, 에이전트, 훅 파일만 최신으로 교체 (스택 규칙은 --stacks로 지정)",
+        help=f"{CLAUDE}와 템플릿의 규칙 파일만 최신으로 교체",
     )
     parser.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 수행할 동작만 출력")
     args = parser.parse_args(argv)

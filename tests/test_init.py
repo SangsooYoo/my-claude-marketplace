@@ -239,11 +239,6 @@ class InstallTest(TempDirCase):
         init.run(self.target, ["github-ci"], update=True)
         self.assertEqual(read(self.target / "scripts/ci/web.sh"), "npm test\n")
 
-    def test_backend_notice(self):
-        self.assertTrue(init.run(self.target, ["backend"]).notices)
-        self.assertEqual(init.run(self.tmp / "project", ["web"]).notices, [])
-
-
 class FailureTest(TempDirCase):
     def test_unknown_stack_fails_cleanly(self):
         with self.assertRaises(init.InitError) as ctx:
@@ -340,16 +335,6 @@ class UpdateTest(TempDirCase):
         (self.target / ".claude/stop-checks.sh").write_text("npm test\n", encoding="utf-8")
         init.run(self.target, [], update=True)
         self.assertEqual(read(self.target / ".claude/stop-checks.sh"), "npm test\n")
-
-    def test_update_keeps_foreign_skills_and_agents(self):
-        init.run(self.target, [])
-        foreign = [".claude/skills/mine/SKILL.md", ".claude/agents/mine.md"]
-        for rel in foreign:
-            (self.target / rel).parent.mkdir(parents=True, exist_ok=True)
-            (self.target / rel).write_text("mine\n", encoding="utf-8")
-        init.run(self.target, [], update=True)
-        for rel in foreign:
-            self.assertEqual(read(self.target / rel), "mine\n", rel)
 
     def test_update_on_fresh_project(self):
         result = init.run(self.target, [], update=True)
