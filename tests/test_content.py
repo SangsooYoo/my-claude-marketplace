@@ -140,31 +140,5 @@ class StackContentTest(unittest.TestCase):
             self.assertTrue(section.read_text(encoding="utf-8").startswith("## "), section)
 
 
-def frontmatter(path):
-    lines = path.read_text(encoding="utf-8").splitlines()
-    if not lines or lines[0] != "---":
-        raise AssertionError(f"{path} does not start with frontmatter")
-    fields = {}
-    for line in lines[1 : lines.index("---", 1)]:
-        key, _, value = line.partition(":")
-        fields[key.strip()] = value.strip()
-    return fields
-
-
-class SkillContentTest(unittest.TestCase):
-    # commit, pr, project-setup already moved into the my-agent plugin (see tests/test_plugins.py).
-    SKILLS = ["change", "wrap-up"]
-
-    def test_expected_skills(self):
-        found = sorted(p.name for p in (CORE / ".claude/skills").iterdir() if p.is_dir())
-        self.assertEqual(found, self.SKILLS)
-
-    def test_skill_frontmatter(self):
-        for name in self.SKILLS:
-            fields = frontmatter(CORE / ".claude/skills" / name / "SKILL.md")
-            self.assertEqual(fields.get("name"), name)
-            self.assertTrue(fields.get("description"), name)
-
-
 if __name__ == "__main__":
     unittest.main()

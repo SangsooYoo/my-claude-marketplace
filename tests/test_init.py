@@ -20,7 +20,6 @@ CORE_FILES = [
     ".claude/rules/workflow.md",
     ".claude/rules/spec-driven.md",
     ".claude/rules/spec-structure.md",
-    ".claude/skills/change/SKILL.md",
     "docs/specs/_templates/change.md",
     ".claude/stop-checks.sh",
     "docs/specs/_templates/feature.md",
@@ -29,7 +28,6 @@ CORE_FILES = [
     ".claude/rules/scope.md",
     ".claude/rules/git.md",
     ".claude/rules/communication.md",
-    ".claude/skills/wrap-up/SKILL.md",
 ]
 
 
@@ -296,16 +294,6 @@ class UpdateTest(TempDirCase):
         (self.target / ".claude/rules/custom.md").write_text("custom\n", encoding="utf-8")
         init.run(self.target, [], update=True)
         self.assertEqual(read(self.target / ".claude/rules/custom.md"), "custom\n")
-
-    def test_update_replaces_template_skills_and_agents(self):
-        init.run(self.target, [])
-        managed = [".claude/skills/wrap-up/SKILL.md", ".claude/skills/change/SKILL.md"]
-        for rel in managed:
-            (self.target / rel).write_text("stale\n", encoding="utf-8")
-        result = init.run(self.target, [], update=True)
-        for rel in managed:
-            self.assertEqual(read(self.target / rel), read(ROOT / "core" / rel), rel)
-        self.assertEqual(sorted(result.replaced), sorted(managed))
 
     def test_update_keeps_project_checks(self):
         init.run(self.target, [])

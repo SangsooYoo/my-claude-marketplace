@@ -20,8 +20,7 @@ def frontmatter(path):
 
 class MyAgentSkillTest(unittest.TestCase):
     SKILLS_DIR = PLUGINS / "my-agent/skills"
-    # change and wrap-up are moved in a later task; this list grows then.
-    SKILLS = ["commit", "pr", "project-setup"]
+    SKILLS = ["change", "commit", "pr", "project-setup", "wrap-up"]
     USER_ONLY = ["commit", "pr"]
 
     def test_expected_skills(self):
@@ -47,6 +46,33 @@ class MyAgentSkillTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             for needle in bad:
                 self.assertNotIn(needle, text, f"{path}: {needle}")
+
+
+class DesignRoundtripTest(unittest.TestCase):
+    PATH = PLUGINS / "my-agent-design/skills/design-roundtrip/SKILL.md"
+
+    def test_frontmatter(self):
+        fields = frontmatter(self.PATH)
+        self.assertEqual(fields.get("name"), "design-roundtrip")
+        self.assertTrue(fields.get("description"))
+
+    def test_covers_the_three_substeps(self):
+        text = self.PATH.read_text(encoding="utf-8")
+        for heading in ("올리기", "디자인 작업", "내려받기"):
+            self.assertIn(heading, text, heading)
+
+
+class ChangeSkillDesignFallbackTest(unittest.TestCase):
+    def test_mentions_skipping_without_the_design_plugin(self):
+        text = (PLUGINS / "my-agent/skills/change/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("디자인 플러그인", text)
+        self.assertIn("건너뜀", text)
+
+
+class WrapUpDesignFallbackTest(unittest.TestCase):
+    def test_mentions_skipping_without_the_design_plugin(self):
+        text = (PLUGINS / "my-agent/skills/wrap-up/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("my-agent-design", text)
 
 
 class MyAgentDesignTest(unittest.TestCase):
