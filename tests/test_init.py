@@ -22,13 +22,8 @@ CORE_FILES = [
     ".claude/rules/spec-structure.md",
     ".claude/rules/design-fidelity.md",
     ".claude/agents/design-checker.md",
-    ".claude/agents/spec-reviewer.md",
     ".claude/skills/change/SKILL.md",
     "docs/specs/_templates/change.md",
-    ".claude/hooks/check-spec-ids.py",
-    ".claude/hooks/guard-commands.py",
-    ".claude/hooks/check-secrets.py",
-    ".claude/hooks/run-stop-checks.sh",
     ".claude/stop-checks.sh",
     "docs/specs/_templates/feature.md",
     "docs/specs/_templates/screen.md",
@@ -40,7 +35,6 @@ CORE_FILES = [
     ".claude/skills/commit/SKILL.md",
     ".claude/skills/pr/SKILL.md",
     ".claude/skills/wrap-up/SKILL.md",
-    ".claude/agents/spec-checker.md",
 ]
 
 
@@ -310,7 +304,7 @@ class UpdateTest(TempDirCase):
 
     def test_update_replaces_template_skills_and_agents(self):
         init.run(self.target, [])
-        managed = [".claude/skills/commit/SKILL.md", ".claude/agents/spec-checker.md"]
+        managed = [".claude/skills/commit/SKILL.md", ".claude/agents/design-checker.md"]
         for rel in managed:
             (self.target / rel).write_text("stale\n", encoding="utf-8")
         result = init.run(self.target, [], update=True)
@@ -318,12 +312,10 @@ class UpdateTest(TempDirCase):
             self.assertEqual(read(self.target / rel), read(ROOT / "core" / rel), rel)
         self.assertEqual(sorted(result.replaced), sorted(managed))
 
-    def test_update_replaces_runner_but_keeps_project_checks(self):
+    def test_update_keeps_project_checks(self):
         init.run(self.target, [])
-        (self.target / ".claude/hooks/run-stop-checks.sh").write_text("stale\n", encoding="utf-8")
         (self.target / ".claude/stop-checks.sh").write_text("npm test\n", encoding="utf-8")
-        result = init.run(self.target, [], update=True)
-        self.assertEqual(result.replaced, [".claude/hooks/run-stop-checks.sh"])
+        init.run(self.target, [], update=True)
         self.assertEqual(read(self.target / ".claude/stop-checks.sh"), "npm test\n")
 
     def test_update_keeps_foreign_skills_and_agents(self):

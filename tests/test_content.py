@@ -17,8 +17,7 @@ class CoreContentTest(unittest.TestCase):
     def test_core_files_exist(self):
         expected = ["CLAUDE.md", "PROJECT.md", ".claude/settings.json"]
         expected += ["docs/specs/_templates/feature.md", "docs/specs/_templates/screen.md"]
-        expected += ["docs/specs/_templates/change.md", ".claude/hooks/check-spec-ids.py"]
-        expected += [".claude/hooks/guard-commands.py", ".claude/hooks/check-secrets.py"]
+        expected += ["docs/specs/_templates/change.md"]
         expected += [f".claude/rules/{name}.md" for name in CORE_RULES]
         for rel in expected:
             self.assertTrue((CORE / rel).is_file(), rel)
@@ -39,21 +38,11 @@ class CoreContentTest(unittest.TestCase):
 
     def test_core_settings_valid(self):
         settings = json.loads((CORE / ".claude/settings.json").read_text(encoding="utf-8"))
-        stop = settings["hooks"]["Stop"]
-        self.assertEqual(sorted(settings["hooks"]), ["PreToolUse", "Stop"])
-        guard = settings["hooks"]["PreToolUse"]
-        self.assertEqual([entry["matcher"] for entry in guard], ["Bash"])
-        self.assertIn(".claude/hooks/guard-commands.py", guard[0]["hooks"][0]["command"])
+        self.assertNotIn("hooks", settings)
         deny = settings["permissions"]["deny"]
         self.assertIn("Read(./**/.env)", deny)
         self.assertIn("Read(./**/.env.*)", deny)
         self.assertFalse([rule for rule in deny if rule.startswith("Bash(rm")], "rm -rf is handled by the guard hook")
-        self.assertEqual(len(stop), 1)
-        command = stop[0]["hooks"][0]
-        self.assertEqual(command["type"], "command")
-        self.assertIn(".claude/hooks/run-stop-checks.sh", command["command"])
-        self.assertEqual(command["timeout"], 120)
-        self.assertTrue((CORE / ".claude/hooks/run-stop-checks.sh").is_file())
         for key in ("allow", "ask", "deny"):
             self.assertIsInstance(settings["permissions"][key], list, key)
             self.assertTrue(settings["permissions"][key], key)
@@ -193,7 +182,7 @@ class SkillContentTest(unittest.TestCase):
 class AgentContentTest(unittest.TestCase):
     def test_expected_agents(self):
         found = sorted(p.name for p in (CORE / ".claude/agents").iterdir())
-        self.assertEqual(found, ["design-checker.md", "spec-checker.md", "spec-reviewer.md"])
+        self.assertEqual(found, ["design-checker.md"])
 
     def test_design_checker_reports_an_overall_verdict(self):
         text = (CORE / ".claude/agents/design-checker.md").read_text(encoding="utf-8")
@@ -201,23 +190,9 @@ class AgentContentTest(unittest.TestCase):
             self.assertIn(f"**{verdict}**", text, verdict)
         self.assertIn("전체 판정: ", text)
 
-    def test_spec_reviewer_cannot_edit_or_run(self):
-        fields = frontmatter(CORE / ".claude/agents/spec-reviewer.md")
-        self.assertEqual(fields.get("name"), "spec-reviewer")
-        self.assertTrue(fields.get("description"))
-        tools = [tool.strip() for tool in fields["tools"].split(",")]
-        self.assertEqual(sorted(tools), ["Glob", "Grep", "Read"])
-
     def test_design_checker_is_read_only(self):
         fields = frontmatter(CORE / ".claude/agents/design-checker.md")
         self.assertEqual(fields.get("name"), "design-checker")
-        self.assertTrue(fields.get("description"))
-        tools = [tool.strip() for tool in fields["tools"].split(",")]
-        self.assertEqual(sorted(tools), ["Bash", "Glob", "Grep", "Read"])
-
-    def test_spec_checker_is_read_only(self):
-        fields = frontmatter(CORE / ".claude/agents/spec-checker.md")
-        self.assertEqual(fields.get("name"), "spec-checker")
         self.assertTrue(fields.get("description"))
         tools = [tool.strip() for tool in fields["tools"].split(",")]
         self.assertEqual(sorted(tools), ["Bash", "Glob", "Grep", "Read"])

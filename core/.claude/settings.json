@@ -20,30 +20,5 @@
       "Read(./secrets/**)",
       "Read(./**/secrets/**)"
     ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-commands.py\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/run-stop-checks.sh\"",
-            "timeout": 120
-          }
-        ]
-      }
-    ]
   }
 }
