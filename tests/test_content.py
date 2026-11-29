@@ -159,8 +159,8 @@ def frontmatter(path):
 
 
 class SkillContentTest(unittest.TestCase):
-    SKILLS = ["change", "commit", "pr", "project-setup", "wrap-up"]
-    USER_ONLY = ["commit", "pr"]
+    # commit, pr, project-setup already moved into the my-agent plugin (see tests/test_plugins.py).
+    SKILLS = ["change", "wrap-up"]
 
     def test_expected_skills(self):
         found = sorted(p.name for p in (CORE / ".claude/skills").iterdir() if p.is_dir())
@@ -171,12 +171,6 @@ class SkillContentTest(unittest.TestCase):
             fields = frontmatter(CORE / ".claude/skills" / name / "SKILL.md")
             self.assertEqual(fields.get("name"), name)
             self.assertTrue(fields.get("description"), name)
-
-    def test_commit_and_pr_are_user_invoked_only(self):
-        for name in self.SKILLS:
-            fields = frontmatter(CORE / ".claude/skills" / name / "SKILL.md")
-            expected = "true" if name in self.USER_ONLY else None
-            self.assertEqual(fields.get("disable-model-invocation"), expected, name)
 
 
 class AgentContentTest(unittest.TestCase):

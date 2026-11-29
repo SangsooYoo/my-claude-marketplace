@@ -18,6 +18,37 @@ def frontmatter(path):
     return fields
 
 
+class MyAgentSkillTest(unittest.TestCase):
+    SKILLS_DIR = PLUGINS / "my-agent/skills"
+    # change and wrap-up are moved in a later task; this list grows then.
+    SKILLS = ["commit", "pr", "project-setup"]
+    USER_ONLY = ["commit", "pr"]
+
+    def test_expected_skills(self):
+        found = sorted(p.name for p in self.SKILLS_DIR.iterdir())
+        self.assertEqual(found, self.SKILLS)
+
+    def test_skill_frontmatter(self):
+        for name in self.SKILLS:
+            fields = frontmatter(self.SKILLS_DIR / name / "SKILL.md")
+            self.assertEqual(fields.get("name"), name)
+            self.assertTrue(fields.get("description"), name)
+
+    def test_commit_and_pr_are_user_invoked_only(self):
+        for name in self.SKILLS:
+            fields = frontmatter(self.SKILLS_DIR / name / "SKILL.md")
+            expected = "true" if name in self.USER_ONLY else None
+            self.assertEqual(fields.get("disable-model-invocation"), expected, name)
+
+    def test_no_unprefixed_invocation_names(self):
+        bad = ["`/change`", "`/commit`", "`/pr`", "`/project-setup`", "`/wrap-up`",
+               "`spec-reviewer`", "`spec-checker`", "`design-checker`"]
+        for path in self.SKILLS_DIR.rglob("SKILL.md"):
+            text = path.read_text(encoding="utf-8")
+            for needle in bad:
+                self.assertNotIn(needle, text, f"{path}: {needle}")
+
+
 class MyAgentAgentTest(unittest.TestCase):
     AGENTS_DIR = PLUGINS / "my-agent/agents"
 

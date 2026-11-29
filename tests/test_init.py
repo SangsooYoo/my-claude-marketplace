@@ -31,9 +31,6 @@ CORE_FILES = [
     ".claude/rules/scope.md",
     ".claude/rules/git.md",
     ".claude/rules/communication.md",
-    ".claude/skills/project-setup/SKILL.md",
-    ".claude/skills/commit/SKILL.md",
-    ".claude/skills/pr/SKILL.md",
     ".claude/skills/wrap-up/SKILL.md",
 ]
 
@@ -304,7 +301,7 @@ class UpdateTest(TempDirCase):
 
     def test_update_replaces_template_skills_and_agents(self):
         init.run(self.target, [])
-        managed = [".claude/skills/commit/SKILL.md", ".claude/agents/design-checker.md"]
+        managed = [".claude/skills/wrap-up/SKILL.md", ".claude/agents/design-checker.md"]
         for rel in managed:
             (self.target / rel).write_text("stale\n", encoding="utf-8")
         result = init.run(self.target, [], update=True)
