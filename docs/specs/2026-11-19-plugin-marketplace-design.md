@@ -131,7 +131,7 @@ stacks/
 - [x] `stacks/<스택>/rules/` 디렉터리가 어디에도 남아 있지 않고, 각 스택 규칙 본문은 해당 플러그인 스킬에만 있다.
 - [x] 전체 테스트(`python3 -m unittest discover -s tests`)가 통과한다.
 - [ ] 실제 프로젝트에 설치해 Claude Code를 열었을 때 `/my-agent:change`, `/my-agent-design:design-roundtrip`이 보이고 guard 훅이 동작한다(수동 확인).
-- [ ] `git remote -v`의 `origin`이 `SangsooYoo/my-claude-marketplace`를 가리키고, `git log --oneline`의 커밋 수와 최상단 커밋이 이전 전후로 같다(이력 보존 확인).
+- [x] `git remote -v`의 `origin`이 `SangsooYoo/my-claude-marketplace`를 가리키고, `git log --oneline`의 커밋 수와 최상단 커밋이 이전 전후로 같다(이력 보존 확인).
 - [x] `README.md`, `core/CLAUDE.md`, `settings.json`의 저장소 참조에 `my-agent`(저장소 이름으로서)가 남아 있지 않다.
 
 ## 범위 밖
