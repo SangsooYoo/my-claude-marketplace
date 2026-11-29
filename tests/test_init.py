@@ -148,9 +148,10 @@ class InstallTest(TempDirCase):
         settings = json.loads(read(self.target / ".claude/settings.json"))
         self.assertIn("Bash(git status:*)", settings["permissions"]["allow"])
         self.assertIn("Bash(pytest:*)", settings["permissions"]["allow"])
-        self.assertEqual(
-            settings["enabledPlugins"], {"my-agent-python-data@my-claude-marketplace": True}
-        )
+        self.assertEqual(settings["enabledPlugins"], {
+            "my-agent@my-claude-marketplace": True,
+            "my-agent-python-data@my-claude-marketplace": True,
+        })
 
     def test_stack_with_only_enabled_plugins_fragment(self):
         init.run(self.target, ["backend"])
@@ -159,7 +160,10 @@ class InstallTest(TempDirCase):
             settings["permissions"],
             json.loads(read(ROOT / "core/.claude/settings.json"))["permissions"],
         )
-        self.assertEqual(settings["enabledPlugins"], {"my-agent-backend@my-claude-marketplace": True})
+        self.assertEqual(settings["enabledPlugins"], {
+            "my-agent@my-claude-marketplace": True,
+            "my-agent-backend@my-claude-marketplace": True,
+        })
         self.assertFalse((self.target / ".claude/rules/backend.md").exists())
 
     def test_multiple_stacks_no_duplicate_permissions(self):
@@ -170,6 +174,7 @@ class InstallTest(TempDirCase):
             self.assertEqual(len(values), len(set(values)), key)
         self.assertIn("Bash(npm test:*)", permissions["allow"])
         self.assertEqual(set(settings["enabledPlugins"]), {
+            "my-agent@my-claude-marketplace",
             "my-agent-python-data@my-claude-marketplace",
             "my-agent-web@my-claude-marketplace",
             "my-agent-backend@my-claude-marketplace",
@@ -194,7 +199,7 @@ class InstallTest(TempDirCase):
         self.assertIn("Bash(npm test:*)", json.loads(result.pending_settings)["permissions"]["allow"])
         self.assertEqual(
             json.loads(result.pending_settings)["enabledPlugins"],
-            {"my-agent-web@my-claude-marketplace": True},
+            {"my-agent@my-claude-marketplace": True, "my-agent-web@my-claude-marketplace": True},
         )
 
     def test_no_pending_settings_when_written(self):
@@ -391,7 +396,8 @@ class MainTest(TempDirCase):
         self.assertIn("CLAUDE.md", out)
         settings = json.loads((self.target / ".claude/settings.json").read_text(encoding="utf-8"))
         self.assertEqual(set(settings["enabledPlugins"]), {
-            "my-agent-web@my-claude-marketplace", "my-agent-backend@my-claude-marketplace",
+            "my-agent@my-claude-marketplace", "my-agent-web@my-claude-marketplace",
+            "my-agent-backend@my-claude-marketplace",
         })
 
     def test_main_unknown_stack(self):

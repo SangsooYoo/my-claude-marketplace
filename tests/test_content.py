@@ -31,6 +31,11 @@ class CoreContentTest(unittest.TestCase):
     def test_core_settings_valid(self):
         settings = json.loads((CORE / ".claude/settings.json").read_text(encoding="utf-8"))
         self.assertNotIn("hooks", settings)
+        self.assertEqual(
+            settings["extraKnownMarketplaces"]["my-claude-marketplace"]["source"],
+            {"source": "github", "repo": "SangsooYoo/my-claude-marketplace"},
+        )
+        self.assertEqual(settings["enabledPlugins"], {"my-agent@my-claude-marketplace": True})
         deny = settings["permissions"]["deny"]
         self.assertIn("Read(./**/.env)", deny)
         self.assertIn("Read(./**/.env.*)", deny)

@@ -20,5 +20,16 @@
       "Read(./secrets/**)",
       "Read(./**/secrets/**)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "my-claude-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "SangsooYoo/my-claude-marketplace"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "my-agent@my-claude-marketplace": true
   }
 }
