@@ -48,6 +48,23 @@ class MyAgentSkillTest(unittest.TestCase):
                 self.assertNotIn(needle, text, f"{path}: {needle}")
 
 
+class NoUnprefixedNamesTest(unittest.TestCase):
+    BAD = ["`/change`", "`/commit`", "`/pr`", "`/project-setup`", "`/wrap-up`",
+           "`spec-reviewer`", "`spec-checker`", "`design-checker`"]
+    FILES = [
+        ROOT / "core/CLAUDE.md",
+        ROOT / "core/.claude/rules/workflow.md",
+        ROOT / "core/.claude/rules/spec-driven.md",
+        ROOT / "core/.claude/rules/spec-structure.md",
+    ]
+
+    def test_no_bad_names_in_core_docs(self):
+        for path in self.FILES:
+            text = path.read_text(encoding="utf-8")
+            for needle in self.BAD:
+                self.assertNotIn(needle, text, f"{path}: {needle}")
+
+
 class MarketplaceTest(unittest.TestCase):
     PLUGIN_NAMES = [
         "my-agent", "my-agent-design", "my-agent-web",
