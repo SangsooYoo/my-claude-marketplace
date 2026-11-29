@@ -385,6 +385,12 @@ class MainTest(TempDirCase):
             "my-agent-backend@my-claude-marketplace",
         })
 
+    def test_main_mentions_the_plugin_trust_prompt_on_fresh_settings(self):
+        code, out, _ = self.call(str(self.target))
+        self.assertEqual(code, 0)
+        self.assertIn("my-agent", out)
+        self.assertIn("신뢰", out)
+
     def test_main_unknown_stack(self):
         code, _, err = self.call(str(self.target), "--stacks", "nope")
         self.assertEqual(code, 1)

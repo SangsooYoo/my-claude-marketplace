@@ -197,6 +197,11 @@ def _report(result, update, dry_run):
     if result.pending_settings is not None:
         print(f"\n{SETTINGS}이 이미 있어 병합하지 않았습니다. 필요한 항목을 직접 반영하세요:")
         print(result.pending_settings, end="")
+    if not dry_run and (SETTINGS in result.written or result.pending_settings is not None):
+        print(
+            "\n안내: 이 프로젝트에서 Claude Code를 처음 열면 신뢰 확인과 함께 "
+            "my-agent 플러그인(및 settings.json에 켠 다른 플러그인)이 설치됩니다."
+        )
     if PROJECT in result.written:
         print(f"\n다음 단계: {PROJECT}의 각 항목을 채우세요.")
 

@@ -96,6 +96,10 @@ class StackContentTest(unittest.TestCase):
         found = sorted(p.name for p in STACKS.iterdir() if p.is_dir())
         self.assertEqual(found, STACK_NAMES)
 
+    def test_no_stack_has_a_rules_directory(self):
+        for name in STACK_NAMES:
+            self.assertFalse((STACKS / name / "rules").exists(), name)
+
     def test_github_ci_module_files(self):
         files = STACKS / "github-ci/files"
         found = sorted(p.relative_to(files).as_posix() for p in files.rglob("*") if p.is_file())

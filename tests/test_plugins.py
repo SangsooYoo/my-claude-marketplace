@@ -1,5 +1,6 @@
 """Structural checks for the plugins published by the my-claude-marketplace marketplace."""
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -49,20 +50,48 @@ class MyAgentSkillTest(unittest.TestCase):
 
 
 class NoUnprefixedNamesTest(unittest.TestCase):
-    BAD = ["`/change`", "`/commit`", "`/pr`", "`/project-setup`", "`/wrap-up`",
-           "`spec-reviewer`", "`spec-checker`", "`design-checker`"]
-    FILES = [
-        ROOT / "core/CLAUDE.md",
-        ROOT / "core/.claude/rules/workflow.md",
-        ROOT / "core/.claude/rules/spec-driven.md",
-        ROOT / "core/.claude/rules/spec-structure.md",
-    ]
+    """Scans every shipped .md/.sh file under core/ and plugins/, not a fixed file list,
+    and doesn't depend on backticks around the name (a plain-prose mention is just as broken)."""
 
-    def test_no_bad_names_in_core_docs(self):
-        for path in self.FILES:
+    # "project-setup" must precede "pr" in this list: regex alternation tries alternatives
+    # left to right and takes the first match, so "pr" would otherwise shadow it.
+    SLASH_NAMES = ["project-setup", "wrap-up", "change", "commit", "pr"]
+    BARE_NAMES = ["spec-reviewer", "spec-checker", "design-checker", "design-roundtrip", "design-fidelity"]
+    SCAN_DIRS = [ROOT / "core", PLUGINS]
+    SCAN_SUFFIXES = {".md", ".sh"}
+
+    @classmethod
+    def _scanned_files(cls):
+        for base in cls.SCAN_DIRS:
+            for path in sorted(base.rglob("*")):
+                if path.is_file() and path.suffix in cls.SCAN_SUFFIXES:
+                    yield path
+
+    def test_no_unprefixed_slash_names(self):
+        # No trailing \b: Korean particles often attach directly to an English word with no
+        # space ("/wrap-up를"), and Python's Unicode-aware \b treats Hangul as a word
+        # character, so a trailing \b would silently fail to match right there.
+        pattern = re.compile(
+            r"/(" + "|".join(re.escape(n) for n in self.SLASH_NAMES) + r")(?![a-zA-Z0-9_-])(?!\.md)"
+        )
+        for path in self._scanned_files():
             text = path.read_text(encoding="utf-8")
-            for needle in self.BAD:
-                self.assertNotIn(needle, text, f"{path}: {needle}")
+            for match in pattern.finditer(text):
+                prefix = text[max(0, match.start() - 10) : match.start()]
+                self.assertIn("my-agent:", prefix, f"{path}: unprefixed /{match.group(1)}")
+
+    def test_no_unprefixed_bare_names(self):
+        pattern = re.compile(r"\b(" + "|".join(re.escape(n) for n in self.BARE_NAMES) + r")(?![a-zA-Z0-9_-])")
+        for path in self._scanned_files():
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if line.strip().startswith("name:"):
+                    continue  # the component's own frontmatter self-identification, not a cross-reference
+                for match in pattern.finditer(line):
+                    prefix = line[max(0, match.start() - 20) : match.start()]
+                    self.assertTrue(
+                        "my-agent:" in prefix or "my-agent-design:" in prefix,
+                        f"{path}:{lineno}: unprefixed {match.group(1)}",
+                    )
 
 
 class MarketplaceTest(unittest.TestCase):
@@ -149,6 +178,29 @@ class MyAgentDesignTest(unittest.TestCase):
         self.assertEqual(fields.get("name"), "design-checker")
         tools = [tool.strip() for tool in fields["tools"].split(",")]
         self.assertEqual(sorted(tools), ["Bash", "Glob", "Grep", "Read"])
+
+
+class MyAgentHooksTest(unittest.TestCase):
+    HOOKS_DIR = PLUGINS / "my-agent/hooks"
+
+    def test_hooks_json_commands_reference_existing_scripts(self):
+        """claude plugin validate only checks that hooks.json parses and the file exists —
+        it does not check that a command's ${CLAUDE_PLUGIN_ROOT}-relative path resolves to a
+        real file, so a renamed or typo'd script would pass validation and fail silently at
+        runtime instead (the Stop hook would exit 127, a non-blocking error)."""
+        manifest = json.loads((self.HOOKS_DIR / "hooks.json").read_text(encoding="utf-8"))
+        found_any = False
+        for entries in manifest["hooks"].values():
+            for entry in entries:
+                for hook in entry["hooks"]:
+                    command = hook["command"]
+                    for match in re.finditer(r'"\$\{CLAUDE_PLUGIN_ROOT\}(/hooks/[^"\s]+)"', command):
+                        found_any = True
+                        rel = match.group(1).lstrip("/")
+                        self.assertTrue(
+                            (PLUGINS / "my-agent" / rel).is_file(), f"{command}: missing {rel}"
+                        )
+        self.assertTrue(found_any, "no ${CLAUDE_PLUGIN_ROOT}/hooks/... reference found to check")
 
 
 class MyAgentAgentTest(unittest.TestCase):
