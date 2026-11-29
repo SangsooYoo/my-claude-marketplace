@@ -1,0 +1,5 @@
+{
+  "name": "my-agent",
+  "description": "사양 변경부터 커밋 정리까지의 공통 작업 절차 스킬, 스펙 검토/대조 에이전트, 위험한 명령 확인과 종료 검사 훅.",
+  "hooks": "./hooks/hooks.json"
+}

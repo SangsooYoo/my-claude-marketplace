@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CHECKER = ROOT / "core/.claude/hooks/check-spec-ids.py"
+CHECKER = ROOT / "plugins/my-agent/hooks/check-spec-ids.py"
 
 LOGIN = """# 로그인
 

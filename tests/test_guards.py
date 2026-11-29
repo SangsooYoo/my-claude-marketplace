@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GUARD = ROOT / "core/.claude/hooks/guard-commands.py"
-SECRETS = ROOT / "core/.claude/hooks/check-secrets.py"
+GUARD = ROOT / "plugins/my-agent/hooks/guard-commands.py"
+SECRETS = ROOT / "plugins/my-agent/hooks/check-secrets.py"
 
 # Built at runtime so this repository never contains anything that looks like a real credential.
 FAKE_AWS_KEY = "AKIA" + "ABCDEFGHIJKLMNOP"

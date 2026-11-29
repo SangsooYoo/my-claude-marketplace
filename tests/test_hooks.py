@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUNNER = ROOT / "core/.claude/hooks/run-stop-checks.sh"
+RUNNER = ROOT / "plugins/my-agent/hooks/run-stop-checks.sh"
 DEFAULT_CHECKS = ROOT / "core/.claude/stop-checks.sh"
 
 
@@ -87,7 +87,7 @@ class StopCheckRunnerTest(unittest.TestCase):
         hooks = self.project / ".claude/hooks"
         hooks.mkdir()
         for name in ("check-secrets.py", "check-spec-ids.py"):
-            (hooks / name).write_text((ROOT / "core/.claude/hooks" / name).read_text(encoding="utf-8"), encoding="utf-8")
+            (hooks / name).write_text((ROOT / "plugins/my-agent/hooks" / name).read_text(encoding="utf-8"), encoding="utf-8")
         self.write_checks(DEFAULT_CHECKS.read_text(encoding="utf-8"))
         subprocess.run(["git", "init", "-q"], cwd=self.project, check=True)
         (self.project / "config.py").write_text("KEY = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'\n", encoding="utf-8")
