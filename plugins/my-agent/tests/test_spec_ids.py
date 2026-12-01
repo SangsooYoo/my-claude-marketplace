@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-CHECKER = ROOT / "plugins/my-agent/hooks/check-spec-ids.py"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = PLUGIN_ROOT.parent.parent
+CHECKER = PLUGIN_ROOT / "hooks/check-spec-ids.py"
 
 LOGIN = """# 로그인
 
@@ -102,14 +103,14 @@ class SpecIdCheckerTest(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
 
     def test_templates_directory_is_ignored(self):
-        template = (ROOT / "core/docs/specs/_templates/feature.md").read_text(encoding="utf-8")
+        template = (REPO_ROOT / "core/docs/specs/_templates/feature.md").read_text(encoding="utf-8")
         (self.project / "docs/specs/_templates").mkdir(parents=True)
         (self.project / "docs/specs/_templates/feature.md").write_text(template, encoding="utf-8")
         self.write("로그인.md", LOGIN)
         self.assertEqual(self.check().returncode, 0)
 
     def test_filled_in_template_passes(self):
-        template = (ROOT / "core/docs/specs/_templates/feature.md").read_text(encoding="utf-8")
+        template = (REPO_ROOT / "core/docs/specs/_templates/feature.md").read_text(encoding="utf-8")
         filled = template.replace("<제품>-<영역>-<기능>", "앱-방문자-로그인").replace("<항목>", "이메일로그인")
         self.write("로그인.md", filled)
         done = self.check()

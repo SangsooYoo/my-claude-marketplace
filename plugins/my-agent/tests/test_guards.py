@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-GUARD = ROOT / "plugins/my-agent/hooks/guard-commands.py"
-SECRETS = ROOT / "plugins/my-agent/hooks/check-secrets.py"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+GUARD = PLUGIN_ROOT / "hooks/guard-commands.py"
+SECRETS = PLUGIN_ROOT / "hooks/check-secrets.py"
 
 # Built at runtime so this repository never contains anything that looks like a real credential.
 FAKE_AWS_KEY = "AKIA" + "ABCDEFGHIJKLMNOP"

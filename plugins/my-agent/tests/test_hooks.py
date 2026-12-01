@@ -5,9 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-RUNNER = ROOT / "plugins/my-agent/hooks/run-stop-checks.sh"
-DEFAULT_CHECKS = ROOT / "core/.claude/stop-checks.sh"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = PLUGIN_ROOT.parent.parent
+RUNNER = PLUGIN_ROOT / "hooks/run-stop-checks.sh"
+DEFAULT_CHECKS = REPO_ROOT / "core/.claude/stop-checks.sh"
 
 
 class StopCheckRunnerTest(unittest.TestCase):
@@ -90,7 +91,7 @@ class StopCheckRunnerTest(unittest.TestCase):
         done = subprocess.run(
             ["sh", str(RUNNER)], input='{"session_id": "s9"}', capture_output=True, text=True,
             env={"CLAUDE_PROJECT_DIR": str(self.project), "TMPDIR": str(self.state),
-                 "CLAUDE_PLUGIN_ROOT": str(ROOT / "plugins/my-agent"),
+                 "CLAUDE_PLUGIN_ROOT": str(PLUGIN_ROOT),
                  "PATH": "/usr/local/bin:/usr/bin:/bin"},
         )
         self.assertEqual(done.returncode, 2, done.stderr)
@@ -102,7 +103,7 @@ class StopCheckRunnerTest(unittest.TestCase):
         done = subprocess.run(
             ["sh", str(RUNNER)], input='{"session_id": "s8"}', capture_output=True, text=True,
             env={"CLAUDE_PROJECT_DIR": str(self.project), "TMPDIR": str(self.state),
-                 "CLAUDE_PLUGIN_ROOT": str(ROOT / "plugins/my-agent"),
+                 "CLAUDE_PLUGIN_ROOT": str(PLUGIN_ROOT),
                  "PATH": "/usr/local/bin:/usr/bin:/bin"},
         )
         self.assertEqual(done.returncode, 0, done.stderr)

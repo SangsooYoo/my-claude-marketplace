@@ -161,7 +161,8 @@ plugins/
 │   ├── .claude-plugin/plugin.json
 │   ├── skills/{change,commit,pr,project-setup,wrap-up}/SKILL.md
 │   ├── agents/{spec-reviewer,spec-checker}.md
-│   └── hooks/
+│   ├── hooks/
+│   └── tests/          훅 스크립트 동작 테스트
 ├── my-agent-design/
 │   ├── .claude-plugin/plugin.json
 │   ├── skills/{design-fidelity,design-roundtrip}/SKILL.md
@@ -175,7 +176,7 @@ stacks/<스택>/
   settings.json      권한 조각과 해당 스택 플러그인을 켜는 enabledPlugins (선택)
   PROJECT.section.md PROJECT.md에 덧붙일 항목 (선택)
 bin/init.py          조립 스크립트
-tests/               내용물 형식과 스크립트 동작 테스트
+tests/               core, stacks, 마켓플레이스 전체를 가로질러 보는 내용물 형식 테스트
 docs/specs/          이 저장소의 설계 문서
 experiments/         구조를 정할 때 쓴 실험 코드
 ```
@@ -189,6 +190,9 @@ experiments/         구조를 정할 때 쓴 실험 코드
 
 ## 테스트
 
+`core/`, `stacks/`, 마켓플레이스 전체를 가로질러 보는 테스트는 `tests/`에 있다. `my-agent` 플러그인의 훅 스크립트만 보는 테스트는 그 플러그인 자신의 `plugins/my-agent/tests/`에 있다(다른 플러그인은 아직 구조 확인 테스트뿐이라 `tests/test_plugins.py`에 함께 둔다).
+
 ```bash
 python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s plugins/my-agent/tests -v
 ```
